@@ -51,3 +51,7 @@ export OPENCODE_DISABLE_LSP_DOWNLOAD="true"
 
 # Pi agent configuration
 export PI_CODING_AGENT_DIR="$XDG_CONFIG_HOME/pi"
+
+# Local env
+[ -r "$HOME/.config/env.local.sh" ] && . "$HOME/.config/env.local.sh"
+

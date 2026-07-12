@@ -226,6 +226,9 @@ ShellRoot {
     exclusionMode: ExclusionMode.Ignore
     aboveWindows: true
     color: "transparent"
+    mask: Region {
+      item: toastStack
+    }
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 

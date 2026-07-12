@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell.Services.Notifications
 import "theme"
 import "ui/controls" as Controls
+import "ui/patterns" as Patterns
 import "ui/primitives"
 
 FocusScope {
@@ -31,12 +32,12 @@ FocusScope {
         readonly property bool focusable: notificationCenter ? notificationCenter.entryHasFocusTarget(entry) : false
         readonly property int timeoutMs: notificationCenter ? notificationCenter.toastTimeoutMs(entry) : 0
         readonly property int remainingMs: notificationCenter ? notificationCenter.toastRemainingMs(entry) : 0
-        readonly property bool autoDismiss: timeoutMs > 0
+        readonly property bool autoDismiss: !!entry && (Number(entry.toastExpiresAt || 0) > 0 || Number(entry.toastPausedRemainingMs || 0) > 0)
         readonly property bool actionable: focusable || primaryActionLabel !== ""
 
         function dismissIfExpired() {
             if (!suspended && notificationCenter && autoDismiss && !!entry && remainingMs <= 0)
-                notificationCenter.expireToast(toastUid);
+                notificationCenter.dismissToast(toastUid);
         }
 
         function syncSuspension() {
@@ -187,6 +188,12 @@ FocusScope {
                     }
                 }
             }
+
+            Patterns.NotificationContentImage {
+                width: parent.width
+                imageSource: card.entry ? String(card.entry.image || "") : ""
+                maximumHeight: 112
+            }
         }
 
         Timer {
@@ -195,7 +202,7 @@ FocusScope {
             repeat: false
             onTriggered: {
                 if (card.notificationCenter)
-                    card.notificationCenter.expireToast(card.toastUid);
+                    card.notificationCenter.dismissToast(card.toastUid);
             }
         }
 

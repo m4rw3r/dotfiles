@@ -122,16 +122,20 @@ Patterns.HeroSheetPopover {
     property bool showSourceBadge: true
     readonly property bool unread: !!(entry && entry.unread)
     readonly property bool critical: !!(entry && entry.urgency === NotificationUrgency.Critical)
+    readonly property var actions: popover.notificationCenter ? popover.notificationCenter.actionDescriptors(entry) : []
+    readonly property var directActions: actions.slice(0, 2)
+    readonly property var overflowActions: actions.slice(2)
     readonly property string primaryActionLabel: popover.notificationCenter ? popover.notificationCenter.primaryActionLabel(entry) : ""
     readonly property string appLabel: popover.notificationCenter ? popover.notificationCenter.appLabel(entry) : "Notification"
     readonly property string summaryLabel: popover.notificationCenter ? popover.notificationCenter.summaryLabel(entry) : ""
     readonly property string bodyLabel: popover.notificationCenter ? popover.notificationCenter.bodyLabel(entry) : ""
     readonly property bool hasFocusTarget: popover.notificationCenter ? popover.notificationCenter.entryHasFocusTarget(entry) : false
     readonly property bool hasBody: bodyLabel !== ""
-    readonly property bool hasPrimaryAction: primaryActionLabel !== ""
+    readonly property bool hasPrimaryAction: actions.length > 0
     readonly property bool rowClickable: hasFocusTarget || hasPrimaryAction
     property bool dividerVisible: false
     property int frameHorizontalPadding: Theme.gapSm
+    property bool actionsExpanded: false
     readonly property real detailInset: showSourceBadge ? Theme.controlSm + Theme.gapSm : 0
 
     width: parent ? parent.width : implicitWidth
@@ -259,23 +263,67 @@ Patterns.HeroSheetPopover {
         }
       }
 
+      Patterns.NotificationContentImage {
+        visible: hasImage
+        x: card.detailInset
+        width: Math.max(0, parent.width - card.detailInset)
+        imageSource: card.entry ? String(card.entry.image || "") : ""
+        maximumHeight: 160
+      }
+
       Item {
-        visible: card.hasPrimaryAction
+        visible: card.actions.length > 0
         width: parent.width
-        height: card.hasPrimaryAction ? actionButton.implicitHeight : 0
+        height: visible ? actionColumn.implicitHeight : 0
 
-        Controls.Button {
-          id: actionButton
+        Column {
+          id: actionColumn
 
-          anchors.left: parent.left
-          anchors.leftMargin: card.detailInset
-          visible: card.hasPrimaryAction
-          compact: true
-          active: true
-          text: card.primaryActionLabel
-          onClicked: {
-            if (popover.notificationCenter)
-              popover.notificationCenter.invokePrimaryAction(card.entry);
+          x: card.detailInset
+          width: Math.max(0, parent.width - card.detailInset)
+          spacing: Theme.gapXs
+
+          Repeater {
+            model: card.directActions
+
+            delegate: Controls.Button {
+              required property var modelData
+
+              width: actionColumn.width
+              compact: true
+              active: modelData.primary
+              text: modelData.text
+              onClicked: {
+                card.actionsExpanded = false;
+                if (popover.notificationCenter)
+                  popover.notificationCenter.invokeAction(card.entry, modelData.index);
+              }
+            }
+          }
+
+          Controls.Button {
+            visible: card.overflowActions.length > 0
+            width: actionColumn.width
+            compact: true
+            text: card.actionsExpanded ? "Less" : `More (${card.overflowActions.length})`
+            onClicked: card.actionsExpanded = !card.actionsExpanded
+          }
+
+          Repeater {
+            model: card.actionsExpanded ? card.overflowActions : []
+
+            delegate: Controls.Button {
+              required property var modelData
+
+              width: actionColumn.width
+              compact: true
+              text: modelData.text
+              onClicked: {
+                card.actionsExpanded = false;
+                if (popover.notificationCenter)
+                  popover.notificationCenter.invokeAction(card.entry, modelData.index);
+              }
+            }
           }
         }
       }

@@ -780,6 +780,15 @@ FocusScope {
     function onRevisionChanged() {
       root.syncExpandedNotificationGroups();
     }
+
+    function onUnreadCountChanged() {
+      if (!root.notificationsOpen)
+        return;
+      if (root.notificationCenter && root.notificationCenter.unreadCount > 0)
+        notificationReadTimer.restart();
+      else
+        notificationReadTimer.stop();
+    }
   }
 
   Timer {

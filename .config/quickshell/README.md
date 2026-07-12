@@ -1,6 +1,6 @@
 # Quickshell Config
 
-Small Quickshell setup with two overlays: an app launcher and a top control panel.
+Quickshell desktop shell with launcher, control-center, notification, tray, volume, session-action, and widget-gallery surfaces.
 
 ## What it does
 
@@ -8,6 +8,7 @@ Small Quickshell setup with two overlays: an app launcher and a top control pane
 - Multi-screen launcher windows (one per detected screen)
 - Theme-aware control panel with runtime theme switching
 - Hidden-on-demand system tray rail with attention peek + control-center companion mode
+- Notification toasts and grouped history with replacement updates, actions, and bounded content images
 - Widget gallery overlay for previewing reusable controls and patterns
 - Shared styling primitives for consistent surfaces and text
 - IPC handlers so keybinds/scripts can open, close, or toggle UI pieces
@@ -17,6 +18,8 @@ Small Quickshell setup with two overlays: an app launcher and a top control pane
 - `shell.qml` - Main shell definition (UI windows + IPC wiring)
 - `Launcher.qml` - Launcher logic and UI
 - `ControlCenter.qml` - Shade/control panel content
+- `NotificationCenter.qml` - Notification lifecycle, history, actions, and Niri activation
+- `NotificationToastStack.qml` - Top-right notification presentation
 - `TrayRail.qml` - Vertical tray rail used as a top-right peek or beside the control center
 - `WidgetGallery.qml` - Scrollable gallery for the shared widget library
 - `WidgetGalleryWindow.qml` - Overlay window wrapper for the gallery
@@ -91,6 +94,16 @@ qs ipc call tray open
 qs ipc call tray close
 qs ipc call tray toggle
 ```
+
+## Notification behavior
+
+- Application replacements update their existing entry without replaying the notification sound or changing read state.
+- Positive D-Bus expiration values control the live notification exactly; toast presentation remains clamped to 3.5-12 seconds.
+- Persistent notifications with a zero timeout leave the toast after 6.5 seconds but remain actionable in history until dismissed or recalled.
+- Transient and critical zero-timeout notifications stay visible until dismissed or displaced by toast queue pressure.
+- History and live Quickshell objects are independently capped at 80; at most three toasts and twelve actions per notification are exposed.
+- The first two actions are shown directly and additional actions expand under `More`.
+- Content images accept local `file:` and Quickshell `image://` sources, decode asynchronously without cache retention, and request a bounded size.
 
 ## Niri bind example
 

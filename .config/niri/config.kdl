@@ -693,7 +693,7 @@ binds {
 
 gestures {
     hot-corners {
-        bottom-left
+        off
     }
 }
 

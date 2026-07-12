@@ -8,7 +8,7 @@ nvim-cmp has some issues with old overlay integration as well as speed.
 local M = {
   "saghen/blink.cmp",
   -- We have to use a specific tag to get a precompiled rust binary
-  branch = "v1.7.0",
+  branch = "v1.10.2",
   pin = true,
   requires = {
     "xzbdmw/colorful-menu.nvim",

@@ -18,6 +18,7 @@ Quickshell desktop shell with launcher, control-center, notification, tray, volu
 - `shell.qml` - Main shell definition (UI windows + IPC wiring)
 - `Launcher.qml` - Launcher logic and UI
 - `ControlCenter.qml` - Shade/control panel content
+- `ControlCenterHost.qml` - Demand-loaded owner for the control-center windows, companion tray, and panel graph
 - `NotificationCenter.qml` - Notification lifecycle, history, actions, and Niri activation
 - `NotificationToastStack.qml` - Top-right notification presentation
 - `TrayRail.qml` - Vertical tray rail used as a top-right peek or beside the control center
@@ -41,6 +42,8 @@ Quickshell desktop shell with launcher, control-center, notification, tray, volu
 - `toggleControlCenter()`
 - `showControlCenter()`
 - `hideControlCenter()`
+- `controlCenterLoaded()`
+- `controlCenterPendingOperations()`
 
 `tray`
 - `toggle()`
@@ -94,6 +97,22 @@ qs ipc call tray open
 qs ipc call tray close
 qs ipc call tray toggle
 ```
+
+## Control-center lifecycle
+
+- The complete control-center graph is created synchronously on open and destroyed while closed and idle.
+- Closing hides the windows immediately, stops Wi-Fi scanning and Bluetooth discovery, and retains the hidden graph only while a tracked command or follow-up refresh is settling.
+- Notification group expansion and command completion messages survive reconstruction; passwords, popup selection, confirmation state, and staged slider values do not.
+- Native tray menus are closed against their still-visible parent window before the control-center host is released.
+
+Lifecycle state is observable through IPC:
+
+```bash
+qs ipc call ui controlCenterLoaded
+qs ipc call ui controlCenterPendingOperations
+```
+
+Closed idle output is `false` and `0`. A command started by the panel may temporarily keep the first value `true` after the windows hide.
 
 ## Notification behavior
 

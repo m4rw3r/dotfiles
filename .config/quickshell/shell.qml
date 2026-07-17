@@ -6,40 +6,58 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import "theme"
-import "ui/primitives"
 
 ShellRoot {
   id: root
 
   // One of "", "controlCenter", "launcher", or "gallery". This keeps overlay exclusivity centralized.
   property string activeOverlay: ""
+  property bool controlCenterKeepAlive: false
   readonly property bool shadeOpen: activeOverlay === "controlCenter"
   readonly property bool galleryOpen: activeOverlay === "gallery"
+  readonly property ControlCenterHost controlCenterHost: controlCenterLoader.item as ControlCenterHost
 
   function openControlCenter() {
+    controlCenterKeepAlive = true;
+    const host = controlCenterHost;
     activeOverlay = "controlCenter";
     launcher.closeLauncher();
+    if (host)
+      host.requestFocus();
   }
 
   function closeControlCenter() {
+    const host = controlCenterHost;
+    if (host)
+      host.prepareForClose();
     if (activeOverlay === "controlCenter")
       activeOverlay = "";
     if (!trayState.userPinned)
       trayState.collapseToPeekOrHidden();
+    if (host)
+      host.requestReleaseWhenReady();
+    else
+      controlCenterKeepAlive = false;
+  }
+
+  function runControlCenterSessionAction(action) {
+    closeControlCenter();
+    Qt.callLater(function () {
+      sessionActions.run(action);
+    });
   }
 
   function dismissControlCenterBackdrop() {
-    if (controlCenter.popupDismissInProgress)
-      return;
-    if (controlCenter.overlayDismissActive)
-      controlCenter.dismissOverlaySection();
+    const host = controlCenterHost;
+    if (host)
+      host.dismissBackdrop();
     else
       closeControlCenter();
   }
 
   function openGallery() {
-    if (activeOverlay === "controlCenter" && !trayState.userPinned)
-      trayState.collapseToPeekOrHidden();
+    if (shadeOpen)
+      closeControlCenter();
     activeOverlay = "gallery";
     launcher.closeLauncher();
   }
@@ -57,8 +75,8 @@ ShellRoot {
   }
 
   function beginLauncherOverlay() {
-    if (activeOverlay === "controlCenter" && !trayState.userPinned)
-      trayState.collapseToPeekOrHidden();
+    if (shadeOpen)
+      closeControlCenter();
     activeOverlay = "launcher";
   }
 
@@ -85,6 +103,17 @@ ShellRoot {
     id: trayState
   }
 
+  QtObject {
+    id: controlCenterState
+
+    property var expandedNotificationGroups: ({})
+    property string powerProfileError: ""
+    property string onScreenKeyboardMessage: ""
+    property bool onScreenKeyboardFailed: false
+    property string keyboardRecoveryMessage: ""
+    property bool keyboardRecoveryFailed: false
+  }
+
   IpcHandler {
     target: "ui"
     function toggleControlCenter() {
@@ -98,6 +127,13 @@ ShellRoot {
     }
     function hideControlCenter() {
       root.closeControlCenter();
+    }
+    function controlCenterLoaded(): bool {
+      return controlCenterLoader.item !== null;
+    }
+    function controlCenterPendingOperations(): int {
+      const host = root.controlCenterHost;
+      return host ? host.pendingOperationCount : 0;
     }
   }
 
@@ -320,107 +356,24 @@ ShellRoot {
   }
   // qmllint enable uncreatable-type
 
-  // qmllint disable uncreatable-type
-  PanelWindow {
-    id: controlCenterBackdropWindow
+  LazyLoader {
+    id: controlCenterLoader
 
-    visible: root.shadeOpen
-    anchors {
-      left: true
-      right: true
-      top: true
-      bottom: true
-    }
-    exclusionMode: ExclusionMode.Ignore
-    aboveWindows: true
-    color: "transparent"
-    mask: Region {
-      width: controlCenterBackdropWindow.width
-      height: controlCenterBackdropWindow.height
-    }
-    WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    active: root.controlCenterKeepAlive
 
-    UiScrim {
-      anchors.fill: parent
-
-      MouseArea {
-        anchors.fill: parent
-        onClicked: root.dismissControlCenterBackdrop()
-      }
-    }
-  }
-  // qmllint enable uncreatable-type
-
-  // qmllint disable uncreatable-type
-  PanelWindow {
-    id: controlCenterWindow
-
-    visible: root.shadeOpen
-    anchors {
-      left: true
-      right: true
-      top: true
-      bottom: true
-    }
-    exclusionMode: ExclusionMode.Ignore
-    aboveWindows: true
-    color: "transparent"
-    mask: Region {
-      width: controlCenterWindow.width
-      height: controlCenterWindow.height
-    }
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
-
-    onVisibleChanged: {
-      if (visible)
-        controlCenter.forceActiveFocus();
-    }
-
-    MouseArea {
-      anchors.fill: parent
-      onClicked: root.dismissControlCenterBackdrop()
-    }
-
-    TrayRail {
-      id: companionTray
-
-      visible: trayState.mode !== "hidden"
-      mode: trayState.mode
-      forcedVisible: trayState.peekForced
-      stateController: trayState
-      controlCenterOpen: true
-      panelWindow: controlCenterWindow
-      anchors.top: controlCenter.top
-      anchors.right: controlCenter.left
-      anchors.rightMargin: Theme.gapSm
-
-      onDismissRequested: trayState.close()
-      onExpandRequested: trayState.openFromPeek()
-    }
-
-    ControlCenter {
-      id: controlCenter
-
-      audioSink: volumeOverlayController.trackedSink
+    ControlCenterHost {
       panelOpen: root.shadeOpen
-      popupParentWindow: controlCenterWindow
+      audioSink: volumeOverlayController.trackedSink
       notificationCenter: notifications
       sessionActions: sessionActions
-      trayVisible: trayState.mode !== "hidden"
-      trayExpanded: trayState.mode === "expanded"
-      trayNeedsAttention: trayState.hasAttention
-      anchors.top: parent.top
-      anchors.right: parent.right
-      anchors.topMargin: Theme.overlayMargin
-      anchors.rightMargin: Theme.overlayMargin
+      trayState: trayState
+      persistentState: controlCenterState
 
-      onTrayToggleRequested: trayState.toggleFromControlCenter()
       onCloseRequested: root.closeControlCenter()
+      onSessionActionRequested: action => root.runControlCenterSessionAction(action)
+      onReleaseRequested: root.controlCenterKeepAlive = false
     }
   }
-  // qmllint enable uncreatable-type
 
   Loader {
     active: root.galleryOpen

@@ -12,6 +12,7 @@ Item {
   readonly property bool hardwareEnabled: Networking.wifiHardwareEnabled
   readonly property bool scanning: !!(currentWifiDevice && currentWifiDevice.scannerEnabled)
   readonly property bool busy: operationBusy || networkStateChanging
+  readonly property bool readyToUnload: !operationBusy && !operationTimer.running
   property string connectedSsid: ""
   property int connectedSignal: 0
   property var networks: []
@@ -28,6 +29,7 @@ Item {
   readonly property string noAdapterError: "No Wi-Fi adapter found."
 
   Component.onCompleted: refresh()
+  Component.onDestruction: stopScan()
 
   function clearLastError() {
     lastError = "";
@@ -307,14 +309,20 @@ Item {
     }
   }
 
+  function stopScan() {
+    scanTimer.stop();
+    if (currentWifiDevice)
+      currentWifiDevice.scannerEnabled = false;
+  }
+
   function setEnabledState(nextState) {
     operationBusy = true;
     operationTimer.restart();
     clearLastError();
     try {
       Networking.wifiEnabled = nextState;
-      if (!nextState && currentWifiDevice)
-        currentWifiDevice.scannerEnabled = false;
+      if (!nextState)
+        stopScan();
     } catch (error) {
       operationBusy = false;
       setLastError(`Unable to ${nextState ? "enable" : "disable"} Wi-Fi: ${error}`, "toggle", "");
@@ -531,8 +539,7 @@ Item {
     interval: 7000
     repeat: false
     onTriggered: {
-      if (root.currentWifiDevice)
-        root.currentWifiDevice.scannerEnabled = false;
+      root.stopScan();
       root.refresh();
     }
   }

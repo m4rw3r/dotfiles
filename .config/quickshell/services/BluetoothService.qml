@@ -16,6 +16,18 @@ Item {
   readonly property int connectedCount: countDevices(true)
   readonly property int availableCount: countDevices(false)
   readonly property bool unblockAvailable: blocked && blockStateKnown && !hardBlocked
+  readonly property int pendingOperationCount: (blockStateProcess.pending ? 1 : 0)
+    + (unblockProcess.pending ? 1 : 0)
+    + (discoveryProcess.pending ? 1 : 0)
+  readonly property bool readyToUnload: pendingOperationCount === 0
+    && !blockStateProcess.running
+    && !unblockProcess.running
+    && !discoveryProcess.running
+    && !discoveryStopPending
+    && !unblockVerificationTimer.running
+    && !busy
+    && !blockStateRefreshing
+    && !blockStateRefreshQueued
 
   property bool busy: false
   property bool blockStateKnown: false
@@ -23,6 +35,8 @@ Item {
   property bool blockStateRefreshQueued: false
   property bool hardBlocked: false
   property int unblockVerificationAttempts: 0
+  property bool discoveryTargetEnabled: false
+  property bool discoveryStopPending: false
   property string lastError: ""
 
   readonly property int unblockVerificationMaxAttempts: 12
@@ -31,6 +45,7 @@ Item {
     adapter = currentAdapter();
     refreshBlockState();
   }
+  Component.onDestruction: stopDiscovery()
 
   function currentAdapter() {
     return Bluetooth[adapterKey];
@@ -97,6 +112,28 @@ Item {
     verifyUnblock();
   }
 
+  function finishBlockStateRefresh(exitCode, failedStart) {
+    blockStateRefreshing = false;
+
+    if (!blocked) {
+      blockStateKnown = !!adapter;
+      hardBlocked = false;
+    } else if (!failedStart && exitCode === 0) {
+      parseBlockState(blockStateStdout.text);
+    } else {
+      const stderrText = failedStart ? "" : String(blockStateStderr.text || "").trim();
+      blockStateKnown = false;
+      hardBlocked = false;
+      if (lastError === "")
+        lastError = stderrText !== "" ? stderrText : "Unable to inspect Bluetooth block state.";
+    }
+
+    if (blockStateRefreshQueued) {
+      blockStateRefreshQueued = false;
+      refreshBlockState();
+    }
+  }
+
   function verifyUnblock() {
     if (!adapter) {
       busy = false;
@@ -124,12 +161,28 @@ Item {
   }
 
   function stopDiscovery() {
-    if (adapter) adapter.discovering = false;
+    discoveryTargetEnabled = false;
+    discoveryStopPending = discoveryProcess.pending || discoveryProcess.running;
+    if (discoveryProcess.running)
+      discoveryProcess.write("scan off\nquit\n");
   }
 
   function setDiscoveryEnabled(enabled) {
-    if (!adapter) return;
-    adapter.discovering = enabled;
+    if (!adapter)
+      return;
+    discoveryTargetEnabled = !!enabled;
+    lastError = "";
+    if (!discoveryTargetEnabled) {
+      stopDiscovery();
+      return;
+    }
+
+    discoveryStopPending = false;
+    if (discoveryProcess.running) {
+      discoveryProcess.write("scan on\n");
+    } else if (!discoveryProcess.pending) {
+      discoveryProcess.exec(["/usr/bin/bluetoothctl"]);
+    }
   }
 
   function toggleEnabled() {
@@ -186,33 +239,14 @@ Item {
     waitForEnd: true
   }
 
-  Process {
+  TrackedProcess {
     id: blockStateProcess
 
     stdout: blockStateStdout
     stderr: blockStateStderr
 
-    Component.onCompleted: exited.connect(function(exitCode) {
-      root.blockStateRefreshing = false;
-
-      if (!root.blocked) {
-        root.blockStateKnown = !!root.adapter;
-        root.hardBlocked = false;
-      } else if (exitCode === 0) {
-        root.parseBlockState(blockStateStdout.text);
-      } else {
-        const stderrText = String(blockStateStderr.text || "").trim();
-        root.blockStateKnown = false;
-        root.hardBlocked = false;
-        if (root.lastError === "")
-          root.lastError = stderrText !== "" ? stderrText : "Unable to inspect Bluetooth block state.";
-      }
-
-      if (root.blockStateRefreshQueued) {
-        root.blockStateRefreshQueued = false;
-        root.refreshBlockState();
-      }
-    })
+    onExited: (generation, exitCode) => root.finishBlockStateRefresh(exitCode, false)
+    onStartFailed: generation => root.finishBlockStateRefresh(-1, true)
   }
 
   StdioCollector {
@@ -220,12 +254,12 @@ Item {
     waitForEnd: true
   }
 
-  Process {
+  TrackedProcess {
     id: unblockProcess
 
     stderr: unblockStderr
 
-    Component.onCompleted: exited.connect(function(exitCode) {
+    onExited: (generation, exitCode) => {
       const stderrText = String(unblockStderr.text || "").trim();
 
       if (exitCode === 0) {
@@ -236,7 +270,43 @@ Item {
 
       root.busy = false;
       root.lastError = stderrText !== "" ? stderrText : "Unable to unblock Bluetooth.";
-    })
+    }
+
+    onStartFailed: generation => {
+      root.busy = false;
+      root.lastError = "Unable to unblock Bluetooth.";
+    }
+  }
+
+  StdioCollector {
+    id: discoveryStderr
+    waitForEnd: true
+  }
+
+  TrackedProcess {
+    id: discoveryProcess
+
+    stdinEnabled: true
+    stderr: discoveryStderr
+
+    onStarted: generation => {
+      if (root.discoveryTargetEnabled)
+        write("scan on\n");
+      else
+        write("quit\n");
+    }
+    onExited: (generation, exitCode) => {
+      const wasStopping = root.discoveryStopPending || !root.discoveryTargetEnabled;
+      const stderrText = String(discoveryStderr.text || "").trim();
+      root.discoveryStopPending = false;
+      if (!wasStopping)
+        root.lastError = stderrText !== "" ? stderrText : "Bluetooth discovery stopped unexpectedly.";
+    }
+    onStartFailed: generation => {
+      root.discoveryStopPending = false;
+      if (root.discoveryTargetEnabled)
+        root.lastError = "Unable to start Bluetooth discovery.";
+    }
   }
 
   Timer {

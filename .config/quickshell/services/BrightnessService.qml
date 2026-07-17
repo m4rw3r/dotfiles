@@ -19,6 +19,17 @@ Item {
   readonly property bool screenAvailable: screenDevice !== ""
   readonly property bool keyboardDeviceAvailable: keyboardDevice !== ""
   readonly property bool keyboardAvailable: keyboardDeviceAvailable && keyboardMax > 0
+  readonly property int pendingOperationCount: (detectProcess.pending ? 1 : 0)
+    + (screenReadProcess.pending ? 1 : 0)
+    + (keyboardReadProcess.pending ? 1 : 0)
+    + (screenWriteProcess.pending ? 1 : 0)
+    + (keyboardWriteProcess.pending ? 1 : 0)
+  readonly property bool readyToUnload: pendingOperationCount === 0
+    && !detectProcess.running
+    && !screenReadProcess.running
+    && !keyboardReadProcess.running
+    && !screenWriteProcess.running
+    && !keyboardWriteProcess.running
 
   function refresh() {
     if (!ready) {
@@ -118,19 +129,25 @@ Item {
     waitForEnd: true
   }
 
-  Process {
+  TrackedProcess {
     id: detectProcess
 
     stdout: detectStdout
     stderr: detectStderr
 
-    Component.onCompleted: exited.connect(function (exitCode) {
-      root.lastError = exitCode === 0 ? "" : String(detectStderr.text || "").trim();
+    onExited: (generation, exitCode) => {
+      const stderrText = String(detectStderr.text || "").trim();
+      root.lastError = exitCode === 0 ? "" : (stderrText !== "" ? stderrText : "Unable to detect brightness devices.");
       if (exitCode === 0)
         root.parseDeviceList(detectStdout.text);
       else
         root.settled = true;
-    })
+    }
+
+    onStartFailed: generation => {
+      root.lastError = "Unable to detect brightness devices.";
+      root.settled = true;
+    }
   }
 
   StdioCollector {
@@ -138,15 +155,22 @@ Item {
     waitForEnd: true
   }
 
-  Process {
+  TrackedProcess {
     id: screenReadProcess
     stdout: screenStdout
 
-    Component.onCompleted: exited.connect(function (exitCode) {
+    onExited: (generation, exitCode) => {
       root.settled = true;
       if (exitCode === 0)
         root.parseBrightness(screenStdout.text, false);
-    })
+      else
+        root.lastError = "Unable to read screen brightness.";
+    }
+
+    onStartFailed: generation => {
+      root.settled = true;
+      root.lastError = "Unable to read screen brightness.";
+    }
   }
 
   StdioCollector {
@@ -154,14 +178,18 @@ Item {
     waitForEnd: true
   }
 
-  Process {
+  TrackedProcess {
     id: keyboardReadProcess
     stdout: keyboardStdout
 
-    Component.onCompleted: exited.connect(function (exitCode) {
+    onExited: (generation, exitCode) => {
       if (exitCode === 0)
         root.parseBrightness(keyboardStdout.text, true);
-    })
+      else
+        root.lastError = "Unable to read keyboard brightness.";
+    }
+
+    onStartFailed: generation => root.lastError = "Unable to read keyboard brightness."
   }
 
   StdioCollector {
@@ -169,14 +197,17 @@ Item {
     waitForEnd: true
   }
 
-  Process {
+  TrackedProcess {
     id: screenWriteProcess
     stderr: screenWriteStderr
 
-    Component.onCompleted: exited.connect(function (exitCode) {
-      root.lastError = exitCode === 0 ? "" : String(screenWriteStderr.text || "").trim();
+    onExited: (generation, exitCode) => {
+      const stderrText = String(screenWriteStderr.text || "").trim();
+      root.lastError = exitCode === 0 ? "" : (stderrText !== "" ? stderrText : "Unable to change screen brightness.");
       root.refreshScreen();
-    })
+    }
+
+    onStartFailed: generation => root.lastError = "Unable to change screen brightness."
   }
 
   StdioCollector {
@@ -184,13 +215,16 @@ Item {
     waitForEnd: true
   }
 
-  Process {
+  TrackedProcess {
     id: keyboardWriteProcess
     stderr: keyboardWriteStderr
 
-    Component.onCompleted: exited.connect(function (exitCode) {
-      root.lastError = exitCode === 0 ? "" : String(keyboardWriteStderr.text || "").trim();
+    onExited: (generation, exitCode) => {
+      const stderrText = String(keyboardWriteStderr.text || "").trim();
+      root.lastError = exitCode === 0 ? "" : (stderrText !== "" ? stderrText : "Unable to change keyboard brightness.");
       root.refreshKeyboard();
-    })
+    }
+
+    onStartFailed: generation => root.lastError = "Unable to change keyboard brightness."
   }
 }

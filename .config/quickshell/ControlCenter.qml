@@ -17,6 +17,7 @@ FocusScope {
 
   signal closeRequested
   signal trayToggleRequested
+  signal sessionActionRequested(string action)
 
   implicitWidth: 344
   implicitHeight: panel.implicitHeight
@@ -28,12 +29,7 @@ FocusScope {
   property string wifiPassword: ""
   property bool powerProfileBusy: false
   property bool onScreenKeyboardBusy: false
-  property bool onScreenKeyboardFailed: false
-  property string onScreenKeyboardMessage: ""
   property bool keyboardRecoveryBusy: false
-  property bool keyboardRecoveryFailed: false
-  property string keyboardRecoveryMessage: ""
-  property string powerProfileError: ""
   property real pendingAudioVolume: 0
   property real pendingScreenBrightness: 0
   property bool panelOpen: false
@@ -42,10 +38,11 @@ FocusScope {
   property bool trayNeedsAttention: false
   property var popupParentWindow: null
   property bool popupDismissInProgress: false
+  property bool componentReady: false
   property var notificationCenter: null
-  property var expandedNotificationGroups: ({})
   property string notificationReturnSection: ""
   property var sessionActions: null
+  required property var persistentState
   property string bluetoothAdapterKey: "defaultAdapter"
   property bool initialLoadDeadlineElapsed: false
   property int initialLoadDeadlineMs: 50
@@ -72,6 +69,33 @@ FocusScope {
   readonly property bool audioLoading: panelOpen && (!Pipewire.ready || (!!audioSink && !audioSink.ready))
   readonly property bool brightnessLoading: panelOpen && !brightnessService.settled
   readonly property bool wifiLoading: panelOpen && !wifiService.ready
+  readonly property var stateStore: persistentState
+  readonly property var expandedNotificationGroups: stateStore.expandedNotificationGroups
+  readonly property string powerProfileError: stateStore.powerProfileError
+  readonly property string onScreenKeyboardMessage: stateStore.onScreenKeyboardMessage
+  readonly property bool onScreenKeyboardFailed: stateStore.onScreenKeyboardFailed
+  readonly property string keyboardRecoveryMessage: stateStore.keyboardRecoveryMessage
+  readonly property bool keyboardRecoveryFailed: stateStore.keyboardRecoveryFailed
+  readonly property int pendingOperationCount: (powerProfileWriteProcess.pending ? 1 : 0)
+    + (onScreenKeyboardProcess.pending ? 1 : 0)
+    + (keyboardRecoveryProcess.pending ? 1 : 0)
+    + brightnessService.pendingOperationCount
+    + lightingService.pendingOperationCount
+    + bluetoothService.pendingOperationCount
+  readonly property bool readyToUnload: pendingOperationCount === 0
+    && !powerProfileWriteProcess.running
+    && !onScreenKeyboardProcess.running
+    && !keyboardRecoveryProcess.running
+    && !powerConfirmTimer.running
+    && !notificationReadTimer.running
+    && !initialLoadDeadline.running
+    && !panelRefreshTimer.running
+    && !audioCommitTimer.running
+    && !brightnessCommitTimer.running
+    && brightnessService.readyToUnload
+    && lightingService.readyToUnload
+    && wifiService.readyToUnload
+    && bluetoothService.readyToUnload
   readonly property var powerMenuEntries: [
     {
       kind: "action",
@@ -151,8 +175,9 @@ FocusScope {
   ]
 
   Component.onCompleted: {
-    refreshPanelData();
-    panelRefreshTimer.restart();
+    componentReady = true;
+    if (panelOpen)
+      beginOpen();
   }
   onAudioSinkChanged: {
     audioCommitTimer.stop();
@@ -183,6 +208,24 @@ FocusScope {
 
   function withAlpha(color, alpha) {
     return Qt.rgba(color.r, color.g, color.b, alpha);
+  }
+
+  function setExpandedNotificationGroups(nextState) {
+    stateStore.expandedNotificationGroups = Object.assign({}, nextState || {});
+  }
+
+  function setPowerProfileError(message) {
+    stateStore.powerProfileError = String(message || "");
+  }
+
+  function setOnScreenKeyboardResult(message, failed) {
+    stateStore.onScreenKeyboardMessage = String(message || "");
+    stateStore.onScreenKeyboardFailed = !!failed;
+  }
+
+  function setKeyboardRecoveryResult(message, failed) {
+    stateStore.keyboardRecoveryMessage = String(message || "");
+    stateStore.keyboardRecoveryFailed = !!failed;
   }
 
   function setExpandedSection(section) {
@@ -257,7 +300,7 @@ FocusScope {
 
     const groups = notificationCenter ? notificationCenter.groupedEntries : [];
     if (!groups || groups.length === 0) {
-      expandedNotificationGroups = ({});
+      setExpandedNotificationGroups({});
       return;
     }
 
@@ -279,7 +322,7 @@ FocusScope {
     }
 
     if (changed)
-      expandedNotificationGroups = nextState;
+      setExpandedNotificationGroups(nextState);
   }
 
   function isNotificationGroupExpanded(groupKey) {
@@ -289,7 +332,7 @@ FocusScope {
   function toggleNotificationGroup(groupKey) {
     const nextState = Object.assign({}, expandedNotificationGroups);
     nextState[groupKey] = !nextState[groupKey];
-    expandedNotificationGroups = nextState;
+    setExpandedNotificationGroups(nextState);
   }
 
   function clearNotificationGroup(groupKey) {
@@ -298,7 +341,7 @@ FocusScope {
 
     const nextState = Object.assign({}, expandedNotificationGroups);
     delete nextState[groupKey];
-    expandedNotificationGroups = nextState;
+    setExpandedNotificationGroups(nextState);
   }
 
   function dismissOverlaySection() {
@@ -541,7 +584,7 @@ FocusScope {
 
   function selectPowerProfile(profile) {
     powerProfileBusy = true;
-    powerProfileError = "";
+    setPowerProfileError("");
     closeCurrentSection();
     powerProfileWriteProcess.exec(["z13ctl", "profile", "--set", profileCommandValue(profile)]);
   }
@@ -647,6 +690,42 @@ FocusScope {
     audioState.volume = nextVolume;
   }
 
+  function beginOpen() {
+    forceActiveFocus();
+    initialLoadDeadline.stop();
+    initialLoadDeadlineElapsed = false;
+    initialLoadDeadline.restart();
+    refreshPanelData();
+    panelRefreshTimer.restart();
+  }
+
+  function prepareForClose() {
+    if (audioCommitTimer.running)
+      applyAudioVolume(pendingAudioVolume);
+    if (brightnessCommitTimer.running)
+      brightnessService.applyScreenPercent(pendingScreenBrightness);
+
+    powerConfirmTimer.stop();
+    notificationReadTimer.stop();
+    initialLoadDeadline.stop();
+    panelRefreshTimer.stop();
+    audioCommitTimer.stop();
+    brightnessCommitTimer.stop();
+
+    setExpandedSection("");
+    notificationReturnSection = "";
+    pendingPowerAction = "";
+    wifiPasswordTarget = "";
+    wifiPasswordNetwork = null;
+    wifiPassword = "";
+    popupDismissInProgress = false;
+    initialLoadDeadlineElapsed = false;
+    setOnScreenKeyboardResult("", false);
+    setKeyboardRecoveryResult("", false);
+    wifiService.stopScan();
+    bluetoothService.stopDiscovery();
+  }
+
   function beginWifiConnect(network) {
     if (!network)
       return;
@@ -678,12 +757,9 @@ FocusScope {
     if (!sessionActions || sessionActionBusy)
       return;
 
+    powerConfirmTimer.stop();
     pendingPowerAction = "";
-    root.closeRequested();
-
-    Qt.callLater(function () {
-      sessionActions.run(action);
-    });
+    sessionActionRequested(action);
   }
 
   function triggerPowerAction(action) {
@@ -709,8 +785,7 @@ FocusScope {
       return;
 
     keyboardRecoveryBusy = true;
-    keyboardRecoveryFailed = false;
-    keyboardRecoveryMessage = "";
+    setKeyboardRecoveryResult("", false);
     keyboardRecoveryProcess.exec(["/home/m4rw3r/.local/bin/recover-z13-keyboard.sh"]);
   }
 
@@ -719,34 +794,17 @@ FocusScope {
       return;
 
     onScreenKeyboardBusy = true;
-    onScreenKeyboardFailed = false;
-    onScreenKeyboardMessage = "";
+    setOnScreenKeyboardResult("", false);
     onScreenKeyboardProcess.exec(["sh", "-lc", "if systemctl --user is-active --quiet on-screen-keyboard.service; then pkill -RTMIN sysboard && printf 'toggled\\n'; else systemctl --user start on-screen-keyboard.service && printf 'started\\n'; fi"]);
   }
 
   onPanelOpenChanged: {
-    if (panelOpen) {
-      forceActiveFocus();
-      initialLoadDeadlineElapsed = false;
-      initialLoadDeadline.restart();
-      refreshPanelData();
-      panelRefreshTimer.restart();
-    } else {
-      initialLoadDeadline.stop();
-      initialLoadDeadlineElapsed = false;
-      expandedSection = "";
-      notificationReturnSection = "";
-      pendingPowerAction = "";
-      wifiPasswordTarget = "";
-      wifiPasswordNetwork = null;
-      wifiPassword = "";
-      onScreenKeyboardMessage = "";
-      onScreenKeyboardFailed = false;
-      keyboardRecoveryMessage = "";
-      keyboardRecoveryFailed = false;
-      popupDismissInProgress = false;
-      bluetoothService.stopDiscovery();
-    }
+    if (!componentReady)
+      return;
+    if (panelOpen)
+      beginOpen();
+    else
+      prepareForClose();
   }
 
   Keys.onEscapePressed: {
@@ -839,15 +897,20 @@ FocusScope {
     waitForEnd: true
   }
 
-  Process {
+  Services.TrackedProcess {
     id: powerProfileWriteProcess
 
     stderr: powerProfileWriteStderr
 
-    Component.onCompleted: exited.connect(function (exitCode) {
+    onExited: (generation, exitCode) => {
       root.powerProfileBusy = false;
-      root.powerProfileError = exitCode === 0 ? "" : (String(powerProfileWriteStderr.text || "").trim() || "Unable to change the power profile.");
-    })
+      root.setPowerProfileError(exitCode === 0 ? "" : (String(powerProfileWriteStderr.text || "").trim() || "Unable to change the power profile."));
+    }
+
+    onStartFailed: generation => {
+      root.powerProfileBusy = false;
+      root.setPowerProfileError("Unable to change the power profile.");
+    }
   }
 
   StdioCollector {
@@ -860,18 +923,22 @@ FocusScope {
     waitForEnd: true
   }
 
-  Process {
+  Services.TrackedProcess {
     id: onScreenKeyboardProcess
 
     stdout: onScreenKeyboardStdout
     stderr: onScreenKeyboardStderr
 
-    Component.onCompleted: exited.connect(function (exitCode) {
+    onExited: (generation, exitCode) => {
       const action = String(onScreenKeyboardStdout.text || "").trim();
       root.onScreenKeyboardBusy = false;
-      root.onScreenKeyboardFailed = exitCode !== 0;
-      root.onScreenKeyboardMessage = exitCode === 0 ? (action === "started" ? "On-screen keyboard started." : "On-screen keyboard toggled.") : (String(onScreenKeyboardStderr.text || "").trim() || "Unable to control the on-screen keyboard.");
-    })
+      root.setOnScreenKeyboardResult(exitCode === 0 ? (action === "started" ? "On-screen keyboard started." : "On-screen keyboard toggled.") : (String(onScreenKeyboardStderr.text || "").trim() || "Unable to control the on-screen keyboard."), exitCode !== 0);
+    }
+
+    onStartFailed: generation => {
+      root.onScreenKeyboardBusy = false;
+      root.setOnScreenKeyboardResult("Unable to control the on-screen keyboard.", true);
+    }
   }
 
   StdioCollector {
@@ -879,19 +946,23 @@ FocusScope {
     waitForEnd: true
   }
 
-  Process {
+  Services.TrackedProcess {
     id: keyboardRecoveryProcess
 
     stderr: keyboardRecoveryStderr
 
-    Component.onCompleted: exited.connect(function (exitCode) {
+    onExited: (generation, exitCode) => {
       root.keyboardRecoveryBusy = false;
-      root.keyboardRecoveryFailed = exitCode !== 0;
-      root.keyboardRecoveryMessage = exitCode === 0 ? "Keyboard recovery complete." : (String(keyboardRecoveryStderr.text || "").trim() || "Unable to recover the detachable keyboard.");
+      root.setKeyboardRecoveryResult(exitCode === 0 ? "Keyboard recovery complete." : (String(keyboardRecoveryStderr.text || "").trim() || "Unable to recover the detachable keyboard."), exitCode !== 0);
 
       brightnessService.refresh();
       lightingService.refresh();
-    })
+    }
+
+    onStartFailed: generation => {
+      root.keyboardRecoveryBusy = false;
+      root.setKeyboardRecoveryResult("Unable to recover the detachable keyboard.", true);
+    }
   }
 
   Timer {

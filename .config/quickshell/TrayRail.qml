@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import Quickshell.Services.SystemTray
 import "theme"
 import "ui/primitives"
@@ -21,6 +22,8 @@ FocusScope {
   readonly property int passiveCount: stateController ? stateController.passiveCount : 0
   readonly property bool hasAttention: stateController ? stateController.hasAttention : false
   readonly property bool showPlaceholder: !hasAnyItems || (forcedVisible && !hasAttention && !expanded)
+  readonly property bool nativeMenuOpen: trayMenuAnchor.visible
+  property bool nativeMenuClosePending: false
   property real offsetX: 0
 
   signal dismissRequested
@@ -35,10 +38,28 @@ FocusScope {
   }
 
   function openMenu(item, target) {
-    if (!item || !item.hasMenu || !panelWindow || !target)
+    if (!item || !item.hasMenu || !item.menu || !panelWindow || !panelWindow.visible || !panelWindow.contentItem || !target)
       return;
-    const point = target.mapToItem(null, target.width, Math.round(target.height / 2));
-    item.display(panelWindow, Math.round(point.x), Math.round(point.y));
+
+    closeNativeMenu();
+    const point = target.mapToItem(panelWindow.contentItem, target.width, Math.round(target.height / 2));
+    trayMenuAnchor.menu = item.menu;
+    trayMenuAnchor.anchor.window = panelWindow;
+    trayMenuAnchor.anchor.rect.x = Math.round(point.x);
+    trayMenuAnchor.anchor.rect.y = Math.round(point.y);
+    trayMenuAnchor.anchor.rect.width = 1;
+    trayMenuAnchor.anchor.rect.height = 1;
+    trayMenuAnchor.open();
+  }
+
+  function closeNativeMenu() {
+    if (!trayMenuAnchor.visible) {
+      nativeMenuClosePending = false;
+      return;
+    }
+
+    nativeMenuClosePending = true;
+    trayMenuAnchor.close();
   }
 
   function triggerIntro() {
@@ -104,6 +125,20 @@ FocusScope {
     function onVisibleChanged() {
       if (root.panelWindow && root.panelWindow.visible)
         root.triggerIntro();
+    }
+  }
+
+  QsMenuAnchor {
+    id: trayMenuAnchor
+
+    // qmllint disable missing-type
+    anchor.adjustment: PopupAdjustment.All
+    // qmllint enable missing-type
+
+    onClosed: root.nativeMenuClosePending = false
+    onVisibleChanged: {
+      if (!visible)
+        root.nativeMenuClosePending = false;
     }
   }
 

@@ -11,6 +11,12 @@ Item {
   property bool settled: false
   property string level: "off"
   property string lastError: ""
+  readonly property int pendingOperationCount: (stateReadProcess.pending ? 1 : 0)
+    + (lightingWriteProcess.pending ? 1 : 0)
+  readonly property bool readyToUnload: pendingOperationCount === 0
+    && !stateReadProcess.running
+    && !lightingWriteProcess.running
+    && !refreshTimer.running
 
   function refresh() {
     stateReadProcess.exec(["zsh", "-lc", "command -v z13ctl >/dev/null 2>&1 || exit 127; state_file=${XDG_STATE_HOME:-$HOME/.local/state}/z13ctl/state.json; [ -r \"$state_file\" ] || exit 66; command cat \"$state_file\""]);
@@ -91,13 +97,13 @@ Item {
     waitForEnd: true
   }
 
-  Process {
+  TrackedProcess {
     id: stateReadProcess
 
     stdout: stateStdout
     stderr: stateStderr
 
-    Component.onCompleted: exited.connect(function (exitCode) {
+    onExited: (generation, exitCode) => {
       root.settled = true;
       if (exitCode === 0) {
         root.parseState(stateStdout.text);
@@ -107,8 +113,17 @@ Item {
       root.commandAvailable = exitCode !== 127;
       root.available = false;
       root.level = "off";
-      root.lastError = exitCode === 127 ? "" : (exitCode === 66 ? "Lighting state unavailable." : String(stateStderr.text || "").trim());
-    })
+      const stderrText = String(stateStderr.text || "").trim();
+      root.lastError = exitCode === 127 ? "" : (exitCode === 66 ? "Lighting state unavailable." : (stderrText !== "" ? stderrText : "Unable to read lighting state."));
+    }
+
+    onStartFailed: generation => {
+      root.commandAvailable = false;
+      root.available = false;
+      root.settled = true;
+      root.level = "off";
+      root.lastError = "Unable to read lighting state.";
+    }
   }
 
   StdioCollector {
@@ -116,15 +131,18 @@ Item {
     waitForEnd: true
   }
 
-  Process {
+  TrackedProcess {
     id: lightingWriteProcess
 
     stderr: writeStderr
 
-    Component.onCompleted: exited.connect(function (exitCode) {
-      root.lastError = exitCode === 0 ? "" : String(writeStderr.text || "").trim();
+    onExited: (generation, exitCode) => {
+      const stderrText = String(writeStderr.text || "").trim();
+      root.lastError = exitCode === 0 ? "" : (stderrText !== "" ? stderrText : "Unable to change lighting level.");
       refreshTimer.restart();
-    })
+    }
+
+    onStartFailed: generation => root.lastError = "Unable to change lighting level."
   }
 
   Timer {

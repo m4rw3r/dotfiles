@@ -97,6 +97,7 @@ qs ipc call tray toggle
 
 ## Notification behavior
 
+- Notification sounds run in a replaceable short-lived `pw-play` child at 70 percent stream volume.
 - Application replacements update their existing entry without replaying the notification sound or changing read state.
 - Positive D-Bus expiration values control the live notification exactly; toast presentation remains clamped to 3.5-12 seconds.
 - Persistent notifications with a zero timeout leave the toast after 6.5 seconds but remain actionable in history until dismissed or recalled.

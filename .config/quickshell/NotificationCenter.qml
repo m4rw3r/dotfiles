@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtMultimedia
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import "NotificationPolicy.js" as NotificationPolicy
@@ -45,7 +44,7 @@ Item {
     readonly property int maximumBodyLength: 4096
     readonly property int maximumActionLabelLength: 20
     readonly property int maximumImageSourceLength: 2048
-    readonly property url notificationSoundSource: "file:///usr/share/sounds/freedesktop/stereo/message.oga"
+    readonly property string notificationSoundPath: "/usr/share/sounds/freedesktop/stereo/message.oga"
 
     Component {
         id: notificationWatcherComponent
@@ -697,12 +696,12 @@ Item {
     }
 
     function playToastSound() {
-        if (notificationSoundPlayer.mediaStatus === MediaPlayer.InvalidMedia)
-            return;
-        if (notificationSoundPlayer.playbackState === MediaPlayer.PlayingState)
-            notificationSoundPlayer.stop();
-        notificationSoundPlayer.position = 0;
-        notificationSoundPlayer.play();
+        notificationSoundProcess.exec([
+            "/usr/bin/pw-play",
+            "--volume",
+            "0.7",
+            notificationSoundPath
+        ]);
     }
 
     function dismissToast(uid, shouldPrune) {
@@ -960,16 +959,7 @@ Item {
         })
     }
 
-    AudioOutput {
-        id: notificationSoundOutput
-
-        volume: 0.7
-    }
-
-    MediaPlayer {
-        id: notificationSoundPlayer
-
-        source: root.notificationSoundSource
-        audioOutput: notificationSoundOutput
+    Process {
+        id: notificationSoundProcess
     }
 }

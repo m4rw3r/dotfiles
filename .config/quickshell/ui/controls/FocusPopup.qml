@@ -1,70 +1,73 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell
 
-PopupWindow {
+Item {
   id: root
 
   default property alias content: contentHost.data
 
+  required property Item hostItem
   property bool open: false
   property string section: ""
   property Item anchorItem: null
   property real anchorOffsetX: 0
   property real anchorOffsetY: 0
-  property real anchorRectWidth: anchorItem ? anchorItem.width : 1
-  property real anchorRectHeight: anchorItem ? anchorItem.height : 1
   property int popupWidth: contentHost.implicitWidth
   property int popupHeight: contentHost.implicitHeight
+  property point popupPosition: Qt.point(0, 0)
 
   signal dismissed(string section)
 
-  grabFocus: true
-  color: "transparent"
-  implicitWidth: popupWidth
-  implicitHeight: popupHeight
+  parent: hostItem
+  anchors.fill: parent
+  visible: open && anchorItem !== null
 
-  function syncVisible() {
-    visible = open && anchorItem !== null;
+  function syncPosition() {
+    if (anchorItem)
+      popupPosition = anchorItem.mapToItem(hostItem, anchorOffsetX, anchorOffsetY);
   }
 
-  Component.onCompleted: syncVisible()
-  onOpenChanged: syncVisible()
-  onAnchorItemChanged: syncVisible()
+  onAnchorItemChanged: syncPosition()
+  onAnchorOffsetXChanged: syncPosition()
+  onAnchorOffsetYChanged: syncPosition()
 
   onVisibleChanged: {
     if (visible) {
+      syncPosition();
       Qt.callLater(function () {
-        if (root.visible && root.open)
-          contentHost.forceActiveFocus();
+        if (root.visible && root.open) {
+          root.syncPosition();
+          popupContent.forceActiveFocus();
+        }
       });
-      return;
     }
-
-    if (open)
-      dismissed(section);
   }
 
-  anchor.item: root.anchorItem
-  anchor.rect.x: Math.round(root.anchorOffsetX)
-  anchor.rect.y: Math.round(root.anchorOffsetY)
-  anchor.rect.width: Math.max(1, Math.round(root.anchorRectWidth))
-  anchor.rect.height: Math.max(1, Math.round(root.anchorRectHeight))
-  // qmllint disable missing-type
-  anchor.edges: Edges.Top | Edges.Left
-  anchor.gravity: Edges.Bottom | Edges.Right
-  anchor.adjustment: PopupAdjustment.Slide
-  // qmllint enable missing-type
+  MouseArea {
+    anchors.fill: parent
+    onClicked: root.dismissed(root.section)
+  }
 
   Item {
-    id: contentHost
+    id: popupContent
 
-    anchors.fill: parent
-    implicitWidth: childrenRect.x + childrenRect.width
-    implicitHeight: childrenRect.y + childrenRect.height
-    focus: true
+    x: Math.max(0, Math.min(root.width - width, Math.round(root.popupPosition.x)))
+    y: Math.max(0, Math.min(root.height - height, Math.round(root.popupPosition.y)))
+    width: root.popupWidth
+    height: root.popupHeight
+    focus: root.visible
 
-    Keys.onEscapePressed: root.dismissed(root.section)
+    MouseArea {
+      anchors.fill: parent
+    }
+
+    Item {
+      id: contentHost
+
+      anchors.fill: parent
+      implicitWidth: childrenRect.x + childrenRect.width
+      implicitHeight: childrenRect.y + childrenRect.height
+    }
   }
 }

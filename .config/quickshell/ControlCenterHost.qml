@@ -163,6 +163,7 @@ Scope {
 
       audioSink: root.audioSink
       panelOpen: root.panelOpen
+      popupHost: popupLayer
       notificationCenter: root.notificationCenter
       sessionActions: root.sessionActions
       persistentState: root.persistentState
@@ -179,6 +180,13 @@ Scope {
       onTrayToggleRequested: root.trayState.toggleFromControlCenter()
       onCloseRequested: root.closeRequested()
       onSessionActionRequested: action => root.sessionActionRequested(action)
+    }
+
+    Item {
+      id: popupLayer
+
+      anchors.fill: parent
+      z: 1
     }
   }
   // qmllint enable uncreatable-type

@@ -21,6 +21,7 @@ FocusScope {
 
   implicitWidth: 344
   implicitHeight: panel.implicitHeight
+  focus: panelOpen
 
   property string expandedSection: ""
   property string pendingPowerAction: ""
@@ -41,6 +42,7 @@ FocusScope {
   property var notificationCenter: null
   property string notificationReturnSection: ""
   property var sessionActions: null
+  required property Item popupHost
   required property var persistentState
   property string bluetoothAdapterKey: "defaultAdapter"
   property bool initialLoadDeadlineElapsed: false
@@ -264,6 +266,8 @@ FocusScope {
     closeExpandedSectionIfCurrent(section);
     Qt.callLater(function () {
       popupDismissInProgress = false;
+      if (root.panelOpen)
+        root.forceActiveFocus();
     });
   }
 
@@ -806,11 +810,16 @@ FocusScope {
       prepareForClose();
   }
 
-  Keys.onEscapePressed: {
-    if (overlayDismissActive)
-      dismissOverlaySection();
-    else
-      root.closeRequested();
+  Shortcut {
+    sequence: "Escape"
+    context: Qt.WindowShortcut
+    enabled: root.panelOpen
+    onActivated: {
+      if (root.overlayDismissActive)
+        root.dismissOverlaySection();
+      else
+        root.closeRequested();
+    }
   }
 
   Timer {
@@ -1394,6 +1403,7 @@ FocusScope {
   Controls.FocusPopup {
     id: powerPopup
 
+    hostItem: root.popupHost
     open: root.powerMenuOpen
     section: "power"
     anchorItem: powerPopoverSpacer
@@ -1414,6 +1424,7 @@ FocusScope {
   Controls.FocusPopup {
     id: outputsPopup
 
+    hostItem: root.popupHost
     open: root.outputMenuOpen
     section: "outputs"
     anchorItem: outputsPopoverSpacer
@@ -1434,6 +1445,7 @@ FocusScope {
   Controls.FocusPopup {
     id: wifiPopup
 
+    hostItem: root.popupHost
     open: root.expandedSection === "wifi"
     section: "wifi"
     anchorItem: quickTileSection
@@ -1455,6 +1467,7 @@ FocusScope {
   Controls.FocusPopup {
     id: bluetoothPopup
 
+    hostItem: root.popupHost
     open: root.expandedSection === "bluetooth"
     section: "bluetooth"
     anchorItem: quickTileSection
@@ -1476,6 +1489,7 @@ FocusScope {
   Controls.FocusPopup {
     id: profilePopup
 
+    hostItem: root.popupHost
     open: root.expandedSection === "profile"
     section: "profile"
     anchorItem: profileTile
@@ -1516,6 +1530,7 @@ FocusScope {
   Controls.FocusPopup {
     id: lightingPopup
 
+    hostItem: root.popupHost
     open: root.expandedSection === "lighting" && lightingService.commandAvailable
     section: "lighting"
     anchorItem: lightingTile
@@ -1557,6 +1572,7 @@ FocusScope {
   Controls.FocusPopup {
     id: notificationsPopup
 
+    hostItem: root.popupHost
     open: root.notificationsOpen
     section: "notifications"
     anchorItem: notificationSection
@@ -1568,6 +1584,8 @@ FocusScope {
         root.returnFromNotifications();
       Qt.callLater(function () {
         root.popupDismissInProgress = false;
+        if (root.panelOpen)
+          root.forceActiveFocus();
       });
     }
 

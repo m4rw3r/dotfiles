@@ -93,6 +93,7 @@ Scope {
     }
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    WlrLayershell.namespace: "quickshell-control-center-backdrop"
 
     onVisibleChanged: root.requestReleaseWhenReady()
 
@@ -125,6 +126,7 @@ Scope {
     }
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.namespace: "quickshell-control-center"
 
     onVisibleChanged: {
       if (visible)
@@ -161,7 +163,6 @@ Scope {
 
       audioSink: root.audioSink
       panelOpen: root.panelOpen
-      popupParentWindow: controlCenterWindow
       notificationCenter: root.notificationCenter
       sessionActions: root.sessionActions
       persistentState: root.persistentState

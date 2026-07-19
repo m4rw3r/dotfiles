@@ -36,7 +36,6 @@ FocusScope {
   property bool trayVisible: false
   property bool trayExpanded: false
   property bool trayNeedsAttention: false
-  property var popupParentWindow: null
   property bool popupDismissInProgress: false
   property bool componentReady: false
   property var notificationCenter: null
@@ -1397,7 +1396,6 @@ FocusScope {
 
     open: root.powerMenuOpen
     section: "power"
-    parentWindow: root.popupParentWindow
     anchorItem: powerPopoverSpacer
     popupWidth: content.width
     popupHeight: powerPopover.implicitHeight
@@ -1418,7 +1416,6 @@ FocusScope {
 
     open: root.outputMenuOpen
     section: "outputs"
-    parentWindow: root.popupParentWindow
     anchorItem: outputsPopoverSpacer
     popupWidth: content.width
     popupHeight: outputsPopover.implicitHeight
@@ -1439,7 +1436,6 @@ FocusScope {
 
     open: root.expandedSection === "wifi"
     section: "wifi"
-    parentWindow: root.popupParentWindow
     anchorItem: quickTileSection
     popupWidth: content.width
     popupHeight: wifiMenuPanel.implicitHeight
@@ -1461,7 +1457,6 @@ FocusScope {
 
     open: root.expandedSection === "bluetooth"
     section: "bluetooth"
-    parentWindow: root.popupParentWindow
     anchorItem: quickTileSection
     popupWidth: content.width
     popupHeight: bluetoothMenuPanel.implicitHeight
@@ -1483,7 +1478,6 @@ FocusScope {
 
     open: root.expandedSection === "profile"
     section: "profile"
-    parentWindow: root.popupParentWindow
     anchorItem: profileTile
     anchorOffsetY: Math.round((profileTile.height - profilePopup.popupHeight) / 2)
     popupWidth: profilePopover.implicitWidth
@@ -1524,7 +1518,6 @@ FocusScope {
 
     open: root.expandedSection === "lighting" && lightingService.commandAvailable
     section: "lighting"
-    parentWindow: root.popupParentWindow
     anchorItem: lightingTile
     anchorOffsetY: Math.round((lightingTile.height - lightingPopup.popupHeight) / 2)
     popupWidth: lightingTile.width
@@ -1566,7 +1559,6 @@ FocusScope {
 
     open: root.notificationsOpen
     section: "notifications"
-    parentWindow: root.popupParentWindow
     anchorItem: notificationSection
     popupWidth: content.width
     popupHeight: notificationMenuPanel.implicitHeight

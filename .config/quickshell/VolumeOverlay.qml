@@ -10,7 +10,13 @@ Item {
   property real value: 0
   property bool muted: false
   property bool active: false
-  property real offsetX: active ? 0 : hud.implicitWidth * 0.7
+  property int fadeDurationMs: Theme.motionFast
+  property int slideDurationMs: Theme.motionBase
+  readonly property real hiddenOffsetX: hud.implicitWidth * 0.7
+  readonly property bool presentationVisible: active
+    || opacity > 0.001
+    || Math.abs(offsetX - hiddenOffsetX) > 0.01
+  property real offsetX: active ? 0 : hiddenOffsetX
 
   readonly property real clampedValue: Math.max(0, Math.min(1, Number(value) || 0))
   readonly property real displayedValue: muted ? 0 : clampedValue
@@ -21,18 +27,18 @@ Item {
   implicitWidth: hud.implicitWidth
   implicitHeight: hud.implicitHeight
   opacity: active ? 1 : 0
-  visible: active || opacity > 0
+  visible: presentationVisible
 
   Behavior on opacity {
     NumberAnimation {
-      duration: Theme.motionFast
+      duration: root.fadeDurationMs
       easing.type: Easing.OutCubic
     }
   }
 
   Behavior on offsetX {
     NumberAnimation {
-      duration: Theme.motionBase
+      duration: root.slideDurationMs
       easing.type: Easing.OutCubic
     }
   }

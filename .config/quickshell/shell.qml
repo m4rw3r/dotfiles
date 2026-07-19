@@ -140,6 +140,9 @@ ShellRoot {
   IpcHandler {
     target: "volume"
 
+    readonly property bool surfaceMapped: volumeOverlayWindow.visible
+    readonly property bool ready: volumeOverlayController.trackedReady
+
     function flash() {
       volumeOverlayController.flash();
     }
@@ -326,7 +329,7 @@ ShellRoot {
   PanelWindow {
     id: volumeOverlayWindow
 
-    visible: true
+    visible: volumeHud.presentationVisible
     anchors {
       top: true
       bottom: true
@@ -342,6 +345,7 @@ ShellRoot {
     }
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    WlrLayershell.namespace: "quickshell-volume"
 
     VolumeOverlay {
       id: volumeHud

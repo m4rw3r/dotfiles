@@ -13,16 +13,16 @@ Patterns.HeroSheetPopover {
 
   required property var controller
   required property var wifiService
-  readonly property bool delegateModelsActive: visible && !!wifiService && wifiService.enabled
+  readonly property bool delegateModelsActive: visible && wifiService.enabled
 
-  visible: controller ? controller.expandedSection === "wifi" : false
+  visible: controller.expandedSection === "wifi"
   iconName: "wifi"
-  title: controller ? controller.wifiTileTitle() : "Wi-Fi"
-  subtitle: controller ? controller.wifiHeroHint() : ""
-  hasStatus: wifiService ? wifiService.ready : false
-  statusActive: wifiService ? wifiService.ready && wifiService.enabled && wifiService.hardwareEnabled : false
-  statusBusy: wifiService ? wifiService.busy || wifiService.scanning : false
-  statusToggleEnabled: wifiService ? wifiService.ready && !wifiService.busy && wifiService.hardwareEnabled : false
+  title: controller.wifiTileTitle()
+  subtitle: controller.wifiHeroHint()
+  hasStatus: wifiService.ready
+  statusActive: wifiService.ready && wifiService.enabled && wifiService.hardwareEnabled
+  statusBusy: wifiService.busy || wifiService.scanning
+  statusToggleEnabled: wifiService.ready && !wifiService.busy && wifiService.hardwareEnabled
   onStatusClicked: controller.toggleWifiEnabled()
 
   Column {
@@ -34,14 +34,14 @@ Patterns.HeroSheetPopover {
       spacing: Theme.gapXs
 
       UiText {
-        visible: popover.controller && popover.controller.wifiLoading && popover.controller.initialLoadDeadlineElapsed
+        visible: popover.controller.wifiLoading && popover.controller.initialLoadDeadlineElapsed
         text: "Loading Wi-Fi..."
         size: "xs"
         tone: "subtle"
       }
 
       UiText {
-        visible: popover.wifiService && !popover.wifiService.hardwareEnabled
+        visible: !popover.wifiService.hardwareEnabled
         text: "Wi-Fi hardware is blocked."
         size: "xs"
         tone: "accent"
@@ -49,8 +49,8 @@ Patterns.HeroSheetPopover {
       }
 
       UiText {
-        visible: popover.wifiService && popover.wifiService.lastError !== ""
-        text: popover.wifiService ? popover.wifiService.lastError : ""
+        visible: popover.wifiService.lastError !== ""
+        text: popover.wifiService.lastError
         size: "xs"
         tone: "accent"
         wrapMode: Text.WordWrap
@@ -62,7 +62,7 @@ Patterns.HeroSheetPopover {
 
       width: parent.width
       spacing: Theme.nudge
-      visible: popover.wifiService && popover.wifiService.ready && popover.wifiService.enabled && popover.wifiService.networks.length > 0
+      visible: popover.wifiService.ready && popover.wifiService.enabled && popover.wifiService.networks.length > 0
 
       readonly property int visibleRowCount: 6
       readonly property real scrollIndicatorHeight: Theme.iconGlyphSm
@@ -116,7 +116,7 @@ Patterns.HeroSheetPopover {
 
               width: parent.width
               title: network ? network.ssid : ""
-              subtitle: network && popover.controller ? popover.controller.wifiNetworkSubtitle(network) : ""
+              subtitle: network ? popover.controller.wifiNetworkSubtitle(network) : ""
               actionText: network && !network.active ? "Connect" : ""
               trailingIconName: network && network.active ? "check" : ""
               trailingIconColor: Theme.text
@@ -144,7 +144,7 @@ Patterns.HeroSheetPopover {
     }
 
     UiSurface {
-      visible: popover.controller && popover.controller.wifiPasswordTarget !== ""
+      visible: popover.controller.wifiPasswordTarget !== ""
       width: parent.width
       implicitHeight: passwordColumn.implicitHeight + Theme.insetLg
       tone: "panelOverlay"
@@ -164,7 +164,7 @@ Patterns.HeroSheetPopover {
         spacing: Theme.gapXs
 
         UiText {
-          text: popover.controller ? `Password required for ${popover.controller.wifiPasswordTarget}` : ""
+          text: `Password required for ${popover.controller.wifiPasswordTarget}`
           size: "xs"
           font.weight: Font.DemiBold
           wrapMode: Text.WordWrap
@@ -192,7 +192,7 @@ Patterns.HeroSheetPopover {
           }
           Binding on text {
             when: !wifiPasswordField.activeFocus
-            value: popover.controller ? popover.controller.wifiPassword : ""
+            value: popover.controller.wifiPassword
           }
           background: Rectangle {
             radius: Theme.radiusMd
@@ -208,7 +208,7 @@ Patterns.HeroSheetPopover {
           Controls.Button {
             text: "Connect"
             active: true
-            enabled: popover.controller && popover.controller.wifiPassword !== "" && !popover.wifiService.busy
+            enabled: popover.controller.wifiPassword !== "" && !popover.wifiService.busy
             onClicked: popover.controller.submitWifiPassword()
           }
 
@@ -225,7 +225,7 @@ Patterns.HeroSheetPopover {
     }
 
     UiText {
-      visible: popover.wifiService && popover.wifiService.ready && popover.wifiService.enabled && popover.wifiService.networks.length === 0 && !popover.wifiService.busy && !popover.wifiService.scanning
+      visible: popover.wifiService.ready && popover.wifiService.enabled && popover.wifiService.networks.length === 0 && !popover.wifiService.busy && !popover.wifiService.scanning
       text: "No networks available."
       size: "xs"
       tone: "subtle"
@@ -241,15 +241,15 @@ Patterns.HeroSheetPopover {
 
       Controls.PopoverMenuAction {
         width: parent.width
-        title: popover.wifiService && popover.wifiService.enabled ? "Turn Off" : "Turn On"
-        enabled: popover.wifiService && popover.wifiService.ready && !popover.wifiService.busy
+        title: popover.wifiService.enabled ? "Turn Off" : "Turn On"
+        enabled: popover.wifiService.ready && !popover.wifiService.busy
         onClicked: popover.wifiService.setEnabledState(!popover.wifiService.enabled)
       }
 
       Controls.PopoverMenuAction {
         width: parent.width
-        title: popover.wifiService && (popover.wifiService.busy || popover.wifiService.scanning) ? "Refreshing" : "Rescan"
-        enabled: popover.wifiService && popover.wifiService.ready && popover.wifiService.enabled && !popover.wifiService.busy
+        title: popover.wifiService.busy || popover.wifiService.scanning ? "Refreshing" : "Rescan"
+        enabled: popover.wifiService.ready && popover.wifiService.enabled && !popover.wifiService.busy
         onClicked: popover.wifiService.scan()
       }
     }

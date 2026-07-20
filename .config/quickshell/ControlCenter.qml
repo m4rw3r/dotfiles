@@ -34,25 +34,25 @@ FocusScope {
   property bool keyboardRecoveryBusy: false
   property real pendingAudioVolume: 0
   property real pendingScreenBrightness: 0
-  property bool panelOpen: false
-  property bool trayExpanded: false
-  property bool trayNeedsAttention: false
+  required property bool panelOpen
+  required property bool trayExpanded
+  required property bool trayNeedsAttention
   property bool popupDismissInProgress: false
   property bool componentReady: false
-  property var notificationCenter: null
+  required property var notificationCenter
   property string notificationReturnSection: ""
-  property var sessionActions: null
+  required property var sessionActions
   required property Item popupHost
   required property var persistentState
   property string bluetoothAdapterKey: "defaultAdapter"
   property bool initialLoadDeadlineElapsed: false
   property int initialLoadDeadlineMs: 50
-  readonly property bool sessionActionBusy: !!sessionActions && sessionActions.busyAction !== ""
+  readonly property bool sessionActionBusy: sessionActions.busyAction !== ""
   readonly property bool notificationsOpen: expandedSection === "notifications"
-  readonly property int notificationCount: notificationCenter ? notificationCenter.trackedCount : 0
-  readonly property int unreadNotificationCount: notificationCenter ? notificationCenter.unreadCount : 0
-  readonly property bool notificationsCriticalUnread: notificationCenter ? notificationCenter.hasCriticalUnread : false
-  readonly property var footerNotificationEntry: notificationCenter ? notificationCenter.footerEntry : null
+  readonly property int notificationCount: notificationCenter.trackedCount
+  readonly property int unreadNotificationCount: notificationCenter.unreadCount
+  readonly property bool notificationsCriticalUnread: notificationCenter.hasCriticalUnread
+  readonly property var footerNotificationEntry: notificationCenter.footerEntry
   readonly property real notificationViewportMaxHeight: Math.max(Theme.controlMd * 4, Math.min(Theme.controlMd * 8, parent ? parent.height * 0.36 : Theme.controlMd * 6))
   readonly property int bluetoothScanVisibleRowCount: 6
   readonly property real bluetoothScanViewportMaxHeight: Theme.controlMd * bluetoothScanVisibleRowCount + 4 * (bluetoothScanVisibleRowCount - 1)
@@ -61,7 +61,7 @@ FocusScope {
   readonly property bool selectorPopoverOpen: expandedSection === "profile" || (expandedSection === "lighting" && lightingService.commandAvailable)
   readonly property bool tileMenuOpen: expandedSection === "wifi" || expandedSection === "bluetooth"
   readonly property bool overlayDismissActive: selectorPopoverOpen || tileMenuOpen || powerMenuOpen || outputMenuOpen || notificationsOpen
-  property var audioSink: null
+  required property var audioSink
   readonly property var audioState: audioSink && audioSink.audio ? audioSink.audio : null
   readonly property var battery: UPower.displayDevice
   readonly property bool batteryAvailable: battery && battery.isPresent && battery.isLaptopBattery
@@ -291,10 +291,10 @@ FocusScope {
   }
 
   function syncNotificationDelegateState() {
-    const groups = notificationCenter ? notificationCenter.groupedEntries : [];
+    const groups = notificationCenter.groupedEntries;
     const validGroupKeys = {};
     const validActionKeys = {};
-    for (let index = 0; groups && index < groups.length; index += 1) {
+    for (let index = 0; index < groups.length; index += 1) {
       const group = groups[index];
       if (!group)
         continue;
@@ -330,8 +330,7 @@ FocusScope {
   }
 
   function clearNotificationGroup(groupKey) {
-    if (notificationCenter)
-      notificationCenter.forgetGroup(groupKey);
+    notificationCenter.forgetGroup(groupKey);
 
     const nextState = Object.assign({}, expandedNotificationGroups);
     delete nextState[groupKey];
@@ -770,7 +769,7 @@ FocusScope {
   }
 
   function runSessionAction(action) {
-    if (!sessionActions || sessionActionBusy)
+    if (sessionActionBusy)
       return;
 
     powerConfirmTimer.stop();
@@ -847,7 +846,7 @@ FocusScope {
     interval: 350
     repeat: false
     onTriggered: {
-      if (root.notificationsOpen && root.notificationCenter)
+      if (root.notificationsOpen)
         root.notificationCenter.markAllRead();
     }
   }
@@ -863,7 +862,7 @@ FocusScope {
     function onUnreadCountChanged() {
       if (!root.notificationsOpen)
         return;
-      if (root.notificationCenter && root.notificationCenter.unreadCount > 0)
+      if (root.notificationCenter.unreadCount > 0)
         notificationReadTimer.restart();
       else
         notificationReadTimer.stop();

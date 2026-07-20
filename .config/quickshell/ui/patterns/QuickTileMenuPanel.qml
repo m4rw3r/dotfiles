@@ -8,9 +8,9 @@ Controls.PopoverSurface {
 
   property string iconName: "wifi"
   property string title: ""
-  property int horizontalPadding: Theme.insetMd
-  property int verticalPadding: Theme.insetMd
-  default property alias content: bodyColumn.data
+  horizontalPadding: Theme.insetMd
+  verticalPadding: Theme.insetMd
+  default property alias bodyContent: bodyColumn.data
 
   width: implicitWidth
   implicitWidth: Theme.popoverWidthMd

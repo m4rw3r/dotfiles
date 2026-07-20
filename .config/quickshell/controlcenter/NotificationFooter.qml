@@ -56,7 +56,7 @@ Item {
         anchors.right: unreadBadge.left
         anchors.rightMargin: unreadBadge.visible ? Theme.gapXs : 0
         anchors.verticalCenter: parent.verticalCenter
-        text: footer.controller.footerNotificationEntry && footer.controller.notificationCenter ? footer.controller.notificationCenter.appLabel(footer.controller.footerNotificationEntry) : "Notifications"
+        text: footer.controller.footerNotificationEntry ? footer.controller.notificationCenter.appLabel(footer.controller.footerNotificationEntry) : "Notifications"
         size: "xs"
         tone: footer.controller.notificationCount > 0 ? "primary" : "muted"
         font.weight: Font.DemiBold
@@ -97,7 +97,7 @@ Item {
         id: summaryLabel
 
         width: parent.width
-        text: footer.controller.footerNotificationEntry && footer.controller.notificationCenter ? footer.controller.notificationCenter.summaryLabel(footer.controller.footerNotificationEntry) : "No notifications"
+        text: footer.controller.footerNotificationEntry ? footer.controller.notificationCenter.summaryLabel(footer.controller.footerNotificationEntry) : "No notifications"
         size: "sm"
         tone: footer.controller.notificationCount > 0 ? "primary" : "subtle"
         elide: Text.ElideRight

@@ -14,15 +14,15 @@ Patterns.HeroSheetPopover {
 
   required property var controller
   required property var bluetoothService
-  readonly property bool delegateModelsActive: visible && !!bluetoothService && bluetoothService.enabled
+  readonly property bool delegateModelsActive: visible && bluetoothService.enabled
   readonly property var connectedDevices: DelegateModelPolicy.bluetoothDevices(delegateModelsActive, bluetoothService.devices, true)
   readonly property var availableDevices: DelegateModelPolicy.bluetoothDevices(delegateModelsActive, bluetoothService.devices, false)
 
-  visible: controller ? controller.expandedSection === "bluetooth" : false
+  visible: controller.expandedSection === "bluetooth"
   sectionSpacing: Theme.gapSm
   iconName: "bluetooth"
-  title: controller ? controller.bluetoothTileTitle() : "Bluetooth"
-  subtitle: controller ? controller.bluetoothTileSubtitle() : ""
+  title: controller.bluetoothTileTitle()
+  subtitle: controller.bluetoothTileSubtitle()
   hasStatus: !!bluetoothService.adapter
   statusActive: !!(bluetoothService.adapter && bluetoothService.enabled && !bluetoothService.blocked)
   statusBusy: bluetoothService.busy

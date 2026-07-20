@@ -14,15 +14,15 @@ Patterns.HeroSheetPopover {
   required property var controller
   readonly property var outputNodes: DelegateModelPolicy.audioSinks(visible, Pipewire.nodes.values)
 
-  visible: controller ? controller.outputMenuOpen : false
-  iconName: controller && controller.audioReady && controller.audioState.muted ? "speaker-muted" : "speaker"
-  title: controller ? controller.outputMenuTitle() : "Sound Output"
-  subtitle: controller ? controller.outputMenuSubtitle() : ""
-  hasStatus: controller ? controller.audioReady : false
-  statusActive: controller ? controller.audioReady && !controller.audioState.muted : false
-  statusToggleEnabled: controller ? controller.audioReady : false
+  visible: controller.outputMenuOpen
+  iconName: controller.audioReady && controller.audioState.muted ? "speaker-muted" : "speaker"
+  title: controller.outputMenuTitle()
+  subtitle: controller.outputMenuSubtitle()
+  hasStatus: controller.audioReady
+  statusActive: controller.audioReady && !controller.audioState.muted
+  statusToggleEnabled: controller.audioReady
   onStatusClicked: {
-    if (controller && controller.audioReady)
+    if (controller.audioReady)
       controller.audioState.muted = !controller.audioState.muted;
   }
 
@@ -31,8 +31,8 @@ Patterns.HeroSheetPopover {
     spacing: 8
 
     UiText {
-      visible: popover.controller && !popover.controller.audioLoading && !popover.controller.audioReady && Pipewire.ready
-      text: popover.controller && popover.controller.audioSink ? "Audio unavailable." : "No audio output available."
+      visible: !popover.controller.audioLoading && !popover.controller.audioReady && Pipewire.ready
+      text: popover.controller.audioSink ? "Audio unavailable." : "No audio output available."
       size: "xs"
       tone: "accent"
       wrapMode: Text.WordWrap
@@ -52,10 +52,10 @@ Patterns.HeroSheetPopover {
           readonly property var outputNode: modelData
 
           width: parent.width
-          title: popover.controller ? popover.controller.outputLabel(outputRow.outputNode) : ""
-          trailingIconName: popover.controller && popover.controller.audioSink === outputRow.outputNode ? "check" : ""
+          title: popover.controller.outputLabel(outputRow.outputNode)
+          trailingIconName: popover.controller.audioSink === outputRow.outputNode ? "check" : ""
           trailingIconColor: Theme.text
-          active: popover.controller && popover.controller.audioSink === outputRow.outputNode
+          active: popover.controller.audioSink === outputRow.outputNode
           onClicked: Pipewire.preferredDefaultAudioSink = outputRow.outputNode
         }
       }

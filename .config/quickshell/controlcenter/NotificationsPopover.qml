@@ -14,7 +14,7 @@ Patterns.HeroSheetPopover {
   id: popover
 
   required property var controller
-  readonly property var notificationCenter: controller ? controller.notificationCenter : null
+  readonly property var notificationCenter: controller.notificationCenter
   property var historyGroups: []
   property real lastStableHistoryContentY: 0
   property real pendingHistoryContentY: 0
@@ -22,10 +22,10 @@ Patterns.HeroSheetPopover {
   property int historyModelGeneration: 0
   property int pendingHistoryRestoreGeneration: 0
 
-  visible: controller ? controller.notificationsOpen : false
-  iconName: popover.controller && popover.controller.notificationsCriticalUnread ? "bell-ring" : "bell"
+  visible: controller.notificationsOpen
+  iconName: controller.notificationsCriticalUnread ? "bell-ring" : "bell"
   title: "Notifications"
-  subtitle: popover.controller && popover.controller.unreadNotificationCount > 0 && notificationCenter ? notificationCenter.unreadCountLabel() : "You're all caught up."
+  subtitle: controller.unreadNotificationCount > 0 ? notificationCenter.unreadCountLabel() : "You're all caught up."
 
   onVisibleChanged: {
     if (visible) {
@@ -55,7 +55,7 @@ Patterns.HeroSheetPopover {
     historyModelGeneration += 1;
     pendingHistoryRestoreGeneration = historyModelGeneration;
     historyContentYRestoreScheduled = true;
-    historyGroups = notificationCenter ? notificationCenter.groupedEntries : [];
+    historyGroups = notificationCenter.groupedEntries;
     Qt.callLater(restoreHistoryContentY, pendingHistoryRestoreGeneration, false);
   }
 
@@ -192,20 +192,20 @@ Patterns.HeroSheetPopover {
     property bool showSourceBadge: true
     readonly property bool unread: !!(entry && entry.unread)
     readonly property bool critical: !!(entry && entry.urgency === NotificationUrgency.Critical)
-    readonly property var actions: popover.notificationCenter ? popover.notificationCenter.actionDescriptors(entry) : []
+    readonly property var actions: popover.notificationCenter.actionDescriptors(entry)
     readonly property var directActions: actions.slice(0, 2)
     readonly property var overflowActions: actions.slice(2)
-    readonly property string primaryActionLabel: popover.notificationCenter ? popover.notificationCenter.primaryActionLabel(entry) : ""
-    readonly property string appLabel: popover.notificationCenter ? popover.notificationCenter.appLabel(entry) : "Notification"
-    readonly property string summaryLabel: popover.notificationCenter ? popover.notificationCenter.summaryLabel(entry) : ""
-    readonly property string bodyLabel: popover.notificationCenter ? popover.notificationCenter.bodyLabel(entry) : ""
-    readonly property bool hasFocusTarget: popover.notificationCenter ? popover.notificationCenter.entryHasFocusTarget(entry) : false
+    readonly property string primaryActionLabel: popover.notificationCenter.primaryActionLabel(entry)
+    readonly property string appLabel: popover.notificationCenter.appLabel(entry)
+    readonly property string summaryLabel: popover.notificationCenter.summaryLabel(entry)
+    readonly property string bodyLabel: popover.notificationCenter.bodyLabel(entry)
+    readonly property bool hasFocusTarget: popover.notificationCenter.entryHasFocusTarget(entry)
     readonly property bool hasBody: bodyLabel !== ""
     readonly property bool hasPrimaryAction: actions.length > 0
     readonly property bool rowClickable: hasFocusTarget || hasPrimaryAction
     property bool dividerVisible: false
     property int frameHorizontalPadding: Theme.gapSm
-    readonly property bool actionsExpanded: !!(popover.controller && entry && popover.controller.isNotificationActionExpanded(entry.uid))
+    readonly property bool actionsExpanded: !!(entry && popover.controller.isNotificationActionExpanded(entry.uid))
     readonly property real detailInset: showSourceBadge ? Theme.controlSm + Theme.gapSm : 0
 
     width: parent ? parent.width : implicitWidth
@@ -222,10 +222,7 @@ Patterns.HeroSheetPopover {
       critical: card.critical
       clickable: card.rowClickable
       horizontalPadding: card.frameHorizontalPadding
-      onClicked: {
-        if (popover.notificationCenter)
-          popover.notificationCenter.activateEntry(card.entry);
-      }
+      onClicked: popover.notificationCenter.activateEntry(card.entry)
 
       Row {
         width: parent.width
@@ -281,7 +278,7 @@ Patterns.HeroSheetPopover {
 
               anchors.right: parent.right
               anchors.verticalCenter: parent.verticalCenter
-              text: popover.notificationCenter ? popover.notificationCenter.ageLabel(card.entry) : ""
+              text: popover.notificationCenter.ageLabel(card.entry)
               size: "xs"
               tone: "subtle"
             }
@@ -306,10 +303,8 @@ Patterns.HeroSheetPopover {
           variant: "minimal"
           iconName: "x"
           onClicked: {
-            if (popover.controller)
-              popover.controller.collapseNotificationAction(card.entry.uid);
-            if (popover.notificationCenter)
-              popover.notificationCenter.forgetEntry(card.entry);
+            popover.controller.collapseNotificationAction(card.entry.uid);
+            popover.notificationCenter.forgetEntry(card.entry);
           }
         }
       }
@@ -366,10 +361,8 @@ Patterns.HeroSheetPopover {
               active: modelData.primary
               text: modelData.text
               onClicked: {
-                if (popover.controller)
-                  popover.controller.collapseNotificationAction(card.entry.uid);
-                if (popover.notificationCenter)
-                  popover.notificationCenter.invokeAction(card.entry, modelData.index);
+                popover.controller.collapseNotificationAction(card.entry.uid);
+                popover.notificationCenter.invokeAction(card.entry, modelData.index);
               }
             }
           }
@@ -379,10 +372,7 @@ Patterns.HeroSheetPopover {
             width: actionColumn.width
             compact: true
             text: card.actionsExpanded ? "Less" : `More (${card.overflowActions.length})`
-            onClicked: {
-              if (popover.controller)
-                popover.controller.toggleNotificationActionExpanded(card.entry.uid);
-            }
+            onClicked: popover.controller.toggleNotificationActionExpanded(card.entry.uid)
           }
 
           Repeater {
@@ -395,10 +385,8 @@ Patterns.HeroSheetPopover {
               compact: true
               text: modelData.text
               onClicked: {
-                if (popover.controller)
-                  popover.controller.collapseNotificationAction(card.entry.uid);
-                if (popover.notificationCenter)
-                  popover.notificationCenter.invokeAction(card.entry, modelData.index);
+                popover.controller.collapseNotificationAction(card.entry.uid);
+                popover.notificationCenter.invokeAction(card.entry, modelData.index);
               }
             }
           }
@@ -417,7 +405,7 @@ Patterns.HeroSheetPopover {
 
     required property var group
     readonly property bool expandable: !!group && group.entryCount > 1
-    readonly property bool expanded: expandable && popover.controller && popover.controller.isNotificationGroupExpanded(group.key)
+    readonly property bool expanded: expandable && popover.controller.isNotificationGroupExpanded(group.key)
     readonly property var latestEntry: group ? group.latestEntry : null
 
     width: parent ? parent.width : implicitWidth
@@ -428,11 +416,8 @@ Patterns.HeroSheetPopover {
 
       width: parent.width
       critical: !!(groupSection.group && groupSection.group.criticalUnreadCount > 0)
-      clickable: groupSection.expandable && !!popover.controller
-      onClicked: {
-        if (popover.controller)
-          popover.controller.toggleNotificationGroup(groupSection.group.key);
-      }
+      clickable: groupSection.expandable
+      onClicked: popover.controller.toggleNotificationGroup(groupSection.group.key)
 
       Item {
         width: parent.width
@@ -455,10 +440,7 @@ Patterns.HeroSheetPopover {
           anchors.verticalCenter: parent.verticalCenter
           variant: "minimal"
           iconName: "x"
-          onClicked: {
-            if (popover.controller)
-              popover.controller.clearNotificationGroup(groupSection.group.key);
-          }
+          onClicked: popover.controller.clearNotificationGroup(groupSection.group.key)
         }
 
         Item {
@@ -542,7 +524,7 @@ Patterns.HeroSheetPopover {
 
           UiText {
             width: parent.width
-            text: popover.notificationCenter ? popover.notificationCenter.summaryLabel(groupSection.latestEntry) : ""
+            text: popover.notificationCenter.summaryLabel(groupSection.latestEntry)
             size: "sm"
             font.weight: Font.DemiBold
             elide: Text.ElideRight
@@ -626,7 +608,7 @@ Patterns.HeroSheetPopover {
     readonly property bool notificationListHasMoreBelow: notificationListOverflowing && notificationViewport.contentY + notificationViewport.height < notificationViewport.originY + notificationViewport.contentHeight - 1
 
     NotificationSectionLabel {
-      visible: popover.controller && popover.controller.notificationCount > 0
+      visible: popover.controller.notificationCount > 0
       width: parent.width
       text: "Recent"
     }
@@ -641,7 +623,7 @@ Patterns.HeroSheetPopover {
         width: parent.width
         height: count === 0
           ? emptyNotificationsState.implicitHeight
-          : Math.min(popover.controller ? popover.controller.notificationViewportMaxHeight : Theme.controlMd * 6, Math.max(Theme.controlSm, contentHeight))
+          : Math.min(popover.controller.notificationViewportMaxHeight, Math.max(Theme.controlSm, contentHeight))
         clip: true
         model: popover.visible ? popover.historyGroups : []
         spacing: Theme.gapXs
@@ -707,7 +689,7 @@ Patterns.HeroSheetPopover {
         anchors.top: parent.top
         width: parent.width
         height: notificationListColumn.scrollIndicatorHeight
-        visible: popover.controller && popover.controller.notificationCount > 0
+        visible: popover.controller.notificationCount > 0
 
         Rectangle {
           anchors.fill: parent
@@ -740,7 +722,7 @@ Patterns.HeroSheetPopover {
         anchors.bottom: parent.bottom
         width: parent.width
         height: notificationListColumn.scrollIndicatorHeight
-        visible: popover.controller && popover.controller.notificationCount > 0
+        visible: popover.controller.notificationCount > 0
 
         Rectangle {
           anchors.fill: parent
@@ -775,7 +757,7 @@ Patterns.HeroSheetPopover {
     Column {
       width: parent.width
       spacing: 4
-      visible: popover.controller && popover.controller.notificationCount > 0
+      visible: popover.controller.notificationCount > 0
 
       Controls.Divider {
         horizontalInset: Theme.controlSm / 2
@@ -784,10 +766,7 @@ Patterns.HeroSheetPopover {
       Controls.PopoverMenuAction {
         width: parent.width
         title: "Clear All"
-        onClicked: {
-          if (popover.notificationCenter)
-            popover.notificationCenter.clearEntries();
-        }
+        onClicked: popover.notificationCenter.clearEntries()
       }
     }
   }

@@ -2,10 +2,11 @@ pragma ComponentBehavior: Bound
 
 import QtQml
 import QtQuick
+import Quickshell
 import Quickshell.Networking
 import "WifiModelPolicy.js" as WifiModelPolicy
 
-Item {
+Scope {
   id: root
 
   property bool ready: false
@@ -543,44 +544,43 @@ Item {
   Instantiator {
     model: root.currentWifiDevice && root.currentWifiDevice.networks ? root.currentWifiDevice.networks : null
 
-    delegate: Item {
-      required property var modelData
+    delegate: Scope {
+      id: networkWatcher
 
+      required property var modelData
       readonly property var network: modelData
       readonly property var service: root
 
-      visible: false
-
       Connections {
-        target: network
+        target: networkWatcher.network
         ignoreUnknownSignals: true
 
         function onConnectionFailed(reason) {
-          service.handleConnectionFailed(network, reason);
+          networkWatcher.service.handleConnectionFailed(networkWatcher.network, reason);
         }
 
         function onConnectedChanged() {
-          service.scheduleRefresh();
+          networkWatcher.service.scheduleRefresh();
         }
 
         function onKnownChanged() {
-          service.scheduleRefresh();
+          networkWatcher.service.scheduleRefresh();
         }
 
         function onStateChanged() {
-          service.scheduleRefresh();
+          networkWatcher.service.scheduleRefresh();
         }
 
         function onStateChangingChanged() {
-          service.scheduleRefresh();
+          networkWatcher.service.scheduleRefresh();
         }
 
         function onSignalStrengthChanged() {
-          service.scheduleRefresh();
+          networkWatcher.service.scheduleRefresh();
         }
 
         function onSecurityChanged() {
-          service.scheduleRefresh();
+          networkWatcher.service.scheduleRefresh();
         }
       }
     }

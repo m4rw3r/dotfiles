@@ -10,11 +10,10 @@ import "theme"
 ShellRoot {
   id: root
 
-  // One of "", "controlCenter", "launcher", or "gallery". This keeps overlay exclusivity centralized.
+  // One of "", "controlCenter", or "launcher". This keeps overlay exclusivity centralized.
   property string activeOverlay: ""
   property bool controlCenterKeepAlive: false
   readonly property bool shadeOpen: activeOverlay === "controlCenter"
-  readonly property bool galleryOpen: activeOverlay === "gallery"
   readonly property ControlCenterHost controlCenterHost: controlCenterLoader.item as ControlCenterHost
 
   function openControlCenter() {
@@ -45,25 +44,6 @@ ShellRoot {
     Qt.callLater(function () {
       sessionActions.run(action);
     });
-  }
-
-  function openGallery() {
-    if (shadeOpen)
-      closeControlCenter();
-    activeOverlay = "gallery";
-    launcher.closeLauncher();
-  }
-
-  function closeGallery() {
-    if (activeOverlay === "gallery")
-      activeOverlay = "";
-  }
-
-  function toggleGallery() {
-    if (galleryOpen)
-      closeGallery();
-    else
-      openGallery();
   }
 
   function beginLauncherOverlay() {
@@ -157,22 +137,6 @@ ShellRoot {
 
     function close() {
       trayState.close();
-    }
-  }
-
-  IpcHandler {
-    target: "gallery"
-
-    function toggle() {
-      root.toggleGallery();
-    }
-
-    function open() {
-      root.openGallery();
-    }
-
-    function close() {
-      root.closeGallery();
     }
   }
 
@@ -369,17 +333,6 @@ ShellRoot {
       onCloseRequested: root.closeControlCenter()
       onSessionActionRequested: action => root.runControlCenterSessionAction(action)
       onReleaseRequested: root.controlCenterKeepAlive = false
-    }
-  }
-
-  Loader {
-    active: root.galleryOpen
-
-    sourceComponent: Component {
-      WidgetGalleryWindow {
-        galleryOpen: root.galleryOpen
-        onCloseRequested: root.closeGallery()
-      }
     }
   }
 }

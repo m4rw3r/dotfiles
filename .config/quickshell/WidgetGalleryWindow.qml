@@ -9,10 +9,9 @@ import "ui/primitives"
 PanelWindow {
   id: root
 
-  property bool galleryOpen: false
   signal closeRequested()
 
-  visible: galleryOpen
+  visible: true
   anchors { left: true; right: true; top: true; bottom: true }
   exclusionMode: ExclusionMode.Ignore
   aboveWindows: true
@@ -24,9 +23,7 @@ PanelWindow {
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
-  onVisibleChanged: {
-    if (visible) gallery.forceActiveFocus();
-  }
+  Component.onCompleted: gallery.forceActiveFocus()
 
   UiScrim {
     anchors.fill: parent

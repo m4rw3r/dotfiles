@@ -111,11 +111,6 @@ Patterns.HeroSheetPopover {
       spacing: 4
       visible: popover.bluetoothService.enabled && popover.bluetoothService.availableCount > 0
 
-      readonly property real scrollIndicatorHeight: Theme.controlSm
-      readonly property bool scanListOverflowing: bluetoothScanViewport.contentHeight > bluetoothScanViewport.height + 1
-      readonly property bool scanListHasMoreAbove: scanListOverflowing && bluetoothScanViewport.contentY > 1
-      readonly property bool scanListHasMoreBelow: scanListOverflowing && bluetoothScanViewport.contentY + bluetoothScanViewport.height < bluetoothScanViewport.contentHeight - 1
-
       UiText {
         text: "Available Devices"
         size: "xs"
@@ -123,118 +118,42 @@ Patterns.HeroSheetPopover {
         font.weight: Font.DemiBold
       }
 
-      Item {
+      ListView {
+        id: bluetoothScanViewport
+
         width: parent.width
-        height: Math.min(bluetoothScanContent.implicitHeight, popover.controller.bluetoothScanViewportMaxHeight)
+        height: Math.min(contentHeight, popover.controller.bluetoothScanViewportMaxHeight)
+        clip: true
+        model: popover.availableDevices
+        currentIndex: -1
+        spacing: 4
+        reuseItems: true
+        boundsBehavior: Flickable.StopAtBounds
 
-        Flickable {
-          id: bluetoothScanViewport
-
-          anchors.fill: parent
-          clip: true
-          contentWidth: width
-          contentHeight: bluetoothScanContent.implicitHeight
-          boundsBehavior: Flickable.StopAtBounds
-
-          ScrollBar.vertical: ScrollBar {
-            policy: ScrollBar.AsNeeded
-          }
-
-          Column {
-            id: bluetoothScanContent
-
-            width: bluetoothScanViewport.width
-            spacing: 4
-
-            Repeater {
-              model: popover.availableDevices
-
-              delegate: Controls.PopoverMenuAction {
-                id: otherDeviceRow
-
-                required property var modelData
-                readonly property var device: modelData
-                readonly property bool busyState: !!(device && (device.pairing || device.state === BluetoothDeviceState.Connecting))
-
-                width: parent.width
-                title: popover.controller.bluetoothDeviceTitle(device)
-                subtitle: popover.controller.bluetoothAvailableSubtitle(device)
-                actionText: busyState ? "Working" : (device && (device.paired || device.bonded) ? "Connect" : "Pair")
-                enabled: !busyState
-                onClicked: {
-                  if (busyState)
-                    return;
-                  if (device.paired || device.bonded)
-                    device.connect();
-                  else
-                    device.pair();
-                }
-              }
-            }
-          }
+        ScrollBar.vertical: ScrollBar {
+          policy: ScrollBar.AsNeeded
         }
 
-        Item {
-          anchors.top: parent.top
-          width: parent.width
-          height: availableDevicesSection.scrollIndicatorHeight
+        delegate: Controls.PopoverMenuAction {
+          id: otherDeviceRow
 
-          Rectangle {
-            anchors.fill: parent
-            color: "transparent"
-            opacity: availableDevicesSection.scanListHasMoreAbove ? 1 : 0
-            gradient: Gradient {
-              GradientStop {
-                position: 0.0
-                color: popover.controller.withAlpha(Theme.submenu, 1)
-              }
-              GradientStop {
-                position: 1.0
-                color: popover.controller.withAlpha(Theme.submenu, 0)
-              }
-            }
-          }
+          required property var modelData
+          readonly property var device: modelData
+          readonly property bool busyState: !!(device && (device.pairing || device.state === BluetoothDeviceState.Connecting))
 
-          UiIcon {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-            width: Theme.iconGlyphSm
-            height: Theme.iconGlyphSm
-            name: "chevron-up"
-            strokeColor: Theme.textSubtle
-            opacity: availableDevicesSection.scanListHasMoreAbove ? 0.8 : 0
-          }
-        }
-
-        Item {
-          anchors.bottom: parent.bottom
-          width: parent.width
-          height: availableDevicesSection.scrollIndicatorHeight
-
-          Rectangle {
-            anchors.fill: parent
-            color: "transparent"
-            opacity: availableDevicesSection.scanListHasMoreBelow ? 1 : 0
-            gradient: Gradient {
-              GradientStop {
-                position: 0.0
-                color: popover.controller.withAlpha(Theme.submenu, 0)
-              }
-              GradientStop {
-                position: 1.0
-                color: popover.controller.withAlpha(Theme.submenu, 1)
-              }
-            }
-          }
-
-          UiIcon {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            width: Theme.iconGlyphSm
-            height: Theme.iconGlyphSm
-            name: "chevron-down"
-            strokeColor: Theme.textSubtle
-            opacity: availableDevicesSection.scanListHasMoreBelow ? 0.8 : 0
+          width: ListView.view.width
+          height: implicitHeight
+          title: popover.controller.bluetoothDeviceTitle(device)
+          subtitle: popover.controller.bluetoothAvailableSubtitle(device)
+          actionText: busyState ? "Working" : (device && (device.paired || device.bonded) ? "Connect" : "Pair")
+          enabled: !busyState
+          onClicked: {
+            if (busyState)
+              return;
+            if (device.paired || device.bonded)
+              device.connect();
+            else
+              device.pair();
           }
         }
       }

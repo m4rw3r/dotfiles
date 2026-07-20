@@ -53,9 +53,12 @@ Item {
     return Math.max(0, Math.min(row, maxRow));
   }
 
+  function clampPage(targetPage) {
+    return Math.max(0, Math.min(targetPage, pageCount - 1));
+  }
+
   function setPage(targetPage) {
-    const maxPage = Math.max(0, pageCount - 1);
-    const clampedPage = Math.max(0, Math.min(targetPage, maxPage));
+    const clampedPage = clampPage(targetPage);
     if (page !== clampedPage)
       pageRequested(clampedPage);
 
@@ -143,22 +146,41 @@ Item {
     }
   }
 
-  function syncStripToPage(targetPage, immediate) {
-    pageFrame.syncStripToPage(targetPage, immediate);
+  function syncPagePosition(targetPage, immediate) {
+    const targetX = pageFrame.originX + clampPage(targetPage) * pageFrame.width;
+    pageSnapAnimation.stop();
+
+    if (immediate || !visible || Math.abs(pageFrame.contentX - targetX) < 0.5) {
+      pageFrame.contentX = targetX;
+      return;
+    }
+
+    pageSnapAnimation.from = pageFrame.contentX;
+    pageSnapAnimation.to = targetX;
+    pageSnapAnimation.start();
   }
 
   onPageCountChanged: {
     setPage(page);
-    syncStripToPage(page, !visible);
+    syncPagePosition(page, !visible);
   }
 
   onPageChanged: {
     setPage(page);
-    syncStripToPage(page, !visible);
+    syncPagePosition(page, !visible);
   }
 
-  Item {
+  ListView {
     id: pageFrame
+
+    property int dragStartPage: 0
+
+    function applyDragTranslation(translationX) {
+      const startX = originX + dragStartPage * width;
+      const maximumX = originX + (root.pageCount - 1) * width;
+      contentX = Math.max(originX, Math.min(maximumX, startX - translationX));
+    }
+
     height: root.gridHeight
     anchors.top: parent.top
     anchors.left: parent.left
@@ -166,76 +188,24 @@ Item {
     anchors.leftMargin: root.arrowGutter
     anchors.rightMargin: root.arrowGutter
     clip: true
-
-    property int anchorPage: root.page
-    property int dragStartPage: 0
-    property bool recenterAfterAnimation: false
-    property int recenterTargetPage: 0
-    readonly property int renderedPageCount: Math.min(root.pageCount, 3)
-    readonly property int windowStartPage: Math.max(0, Math.min(clampPage(anchorPage) - 1, Math.max(0, root.pageCount - renderedPageCount)))
-
-    function clampPage(targetPage) {
-      return Math.max(0, Math.min(targetPage, Math.max(0, root.pageCount - 1)));
-    }
-
-    function pageInWindow(targetPage) {
-      const clampedPage = clampPage(targetPage);
-      return clampedPage >= windowStartPage && clampedPage < windowStartPage + renderedPageCount;
-    }
-
-    function pageSlot(targetPage) {
-      return clampPage(targetPage) - windowStartPage;
-    }
-
-    function targetStripX(targetPage) {
-      return -pageSlot(targetPage) * width;
-    }
-
-    function syncStripToPage(targetPage, immediate) {
-      const clampedPage = clampPage(targetPage);
-      recenterAfterAnimation = false;
-      stripSnapAnimation.stop();
-
-      if (immediate || !pageInWindow(clampedPage)) {
-        anchorPage = clampedPage;
-        pageStrip.x = targetStripX(clampedPage);
-        return;
-      }
-
-      const targetX = targetStripX(clampedPage);
-      if (pageStrip.x === targetX) {
-        anchorPage = clampedPage;
-        pageStrip.x = targetStripX(clampedPage);
-        return;
-      }
-
-      recenterAfterAnimation = true;
-      recenterTargetPage = clampedPage;
-      stripSnapAnimation.from = pageStrip.x;
-      stripSnapAnimation.to = targetX;
-      stripSnapAnimation.start();
-    }
+    orientation: ListView.Horizontal
+    model: root.pageCount
+    currentIndex: -1
+    cacheBuffer: width
+    reuseItems: true
+    interactive: false
+    boundsBehavior: Flickable.StopAtBounds
 
     NumberAnimation {
-      id: stripSnapAnimation
-      target: pageStrip
-      property: "x"
-      duration: Theme.motionBase
+      id: pageSnapAnimation
+
+      target: pageFrame
+      property: "contentX"
+      duration: Theme.motionFast
       easing.type: Easing.OutCubic
-      onStopped: {
-        if (!pageFrame.recenterAfterAnimation)
-          return;
-        pageFrame.recenterAfterAnimation = false;
-        pageFrame.anchorPage = pageFrame.recenterTargetPage;
-        pageStrip.x = pageFrame.targetStripX(pageFrame.recenterTargetPage);
-      }
     }
 
-    onWidthChanged: syncStripToPage(root.page, true)
-
     DragHandler {
-      id: pageSwipe
-
       target: null
       enabled: root.pageCount > 1
       acceptedDevices: PointerDevice.TouchScreen | PointerDevice.Mouse | PointerDevice.TouchPad
@@ -244,87 +214,73 @@ Item {
       grabPermissions: PointerHandler.CanTakeOverFromAnything
 
       onTranslationChanged: {
-        if (!active)
-          return;
-        const startX = pageFrame.targetStripX(pageFrame.dragStartPage);
-        const minX = pageFrame.targetStripX(pageFrame.windowStartPage + pageFrame.renderedPageCount - 1);
-        const maxX = pageFrame.targetStripX(pageFrame.windowStartPage);
-        pageStrip.x = Math.max(minX, Math.min(maxX, startX + translation.x));
+        if (active)
+          pageFrame.applyDragTranslation(translation.x);
       }
 
       onActiveChanged: {
         if (active) {
-          pageFrame.recenterAfterAnimation = false;
-          stripSnapAnimation.stop();
-          pageFrame.anchorPage = root.page;
+          pageSnapAnimation.stop();
           pageFrame.dragStartPage = root.page;
-          pageStrip.x = pageFrame.targetStripX(root.page);
+          root.syncPagePosition(root.page, true);
+          pageFrame.applyDragTranslation(translation.x);
           root.interactionStarted();
           return;
         }
 
-        const delta = pageStrip.x - pageFrame.targetStripX(pageFrame.dragStartPage);
+        const startX = pageFrame.originX + pageFrame.dragStartPage * pageFrame.width;
+        const delta = pageFrame.contentX - startX;
         const threshold = Math.max(Theme.controlMd * 2 + Theme.gapLg + Theme.gapXs, pageFrame.width * 0.22);
         let targetPage = pageFrame.dragStartPage;
         if (Math.abs(delta) >= threshold)
-          targetPage += delta < 0 ? 1 : -1;
-        targetPage = pageFrame.clampPage(targetPage);
+          targetPage += delta > 0 ? 1 : -1;
+
+        targetPage = root.clampPage(targetPage);
         root.setPage(targetPage);
-        pageFrame.syncStripToPage(targetPage, false);
+        root.syncPagePosition(targetPage, false);
         root.focusGridRequested();
       }
     }
 
-    Item {
-      id: pageStrip
+    onWidthChanged: root.syncPagePosition(root.page, true)
+    Component.onCompleted: root.syncPagePosition(root.page, true)
 
-      width: Math.max(pageFrame.width, pageFrame.renderedPageCount * pageFrame.width)
-      height: pageFrame.height
-      x: pageFrame.targetStripX(root.page)
-      Component.onCompleted: pageFrame.syncStripToPage(root.page, true)
+    delegate: Item {
+      id: pageItem
 
-      Repeater {
-        model: pageFrame.renderedPageCount
+      required property int index
+      readonly property int pageBase: index * root.pageSize
+      readonly property int pageItemCount: root.pageItemCount(index)
 
-        delegate: Item {
-          id: pageItem
+      width: ListView.view.width
+      height: ListView.view.height
 
-          required property int index
-          readonly property int pageNumber: pageFrame.windowStartPage + index
-          readonly property int pageBase: pageNumber * root.pageSize
-          readonly property int pageItemCount: root.pageItemCount(pageNumber)
-          x: index * pageFrame.width
-          width: pageFrame.width
-          height: pageFrame.height
+      Grid {
+        columns: root.columns
+        rows: root.rows
+        width: root.columns * root.tileWidth + Math.max(0, root.columns - 1) * root.tileSpacing
+        height: root.gridHeight
+        rowSpacing: root.tileSpacing
+        columnSpacing: root.tileSpacing
+        anchors.centerIn: parent
 
-          Grid {
-            columns: root.columns
-            rows: root.rows
-            width: root.columns * root.tileWidth + Math.max(0, root.columns - 1) * root.tileSpacing
-            height: root.gridHeight
-            rowSpacing: root.tileSpacing
-            columnSpacing: root.tileSpacing
-            anchors.centerIn: parent
+        Repeater {
+          model: pageItem.pageItemCount
 
-            Repeater {
-              model: pageItem.pageItemCount
+          delegate: LauncherTile {
+            required property int index
 
-              delegate: LauncherTile {
-                required property int index
-
-                width: root.tileWidth
-                height: root.tileHeight
-                absoluteIndex: pageItem.pageBase + index
-                entry: root.results[absoluteIndex]
-                selected: root.selectedIndex === absoluteIndex
-                onPressed: function (index) {
-                  root.interactionStarted();
-                  root.selectionRequested(index);
-                }
-                onActivated: function (entry) {
-                  root.entryActivated(entry);
-                }
-              }
+            width: root.tileWidth
+            height: root.tileHeight
+            absoluteIndex: pageItem.pageBase + index
+            entry: root.results[absoluteIndex]
+            selected: root.selectedIndex === absoluteIndex
+            onPressed: function (index) {
+              root.interactionStarted();
+              root.selectionRequested(index);
+            }
+            onActivated: function (entry) {
+              root.entryActivated(entry);
             }
           }
         }

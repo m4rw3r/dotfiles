@@ -152,7 +152,7 @@ PanelWindow {
     if (!lifecycleReady || !visible || !launcherWindow.controller.launcherOpen || targetScreen === null || screen === null)
       return;
     launcherPager.setPage(launcherWindow.controller.launcherPage);
-    launcherPager.syncStripToPage(launcherWindow.controller.launcherPage, true);
+    launcherPager.syncPagePosition(launcherWindow.controller.launcherPage, true);
     launcherContent.forceActiveFocus();
   }
 

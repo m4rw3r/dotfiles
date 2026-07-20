@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell.Widgets
-import "../../icons" as Icons
+import qs.icons as Icons
 
 IconImage {
   id: root

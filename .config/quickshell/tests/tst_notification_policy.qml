@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../NotificationPolicy.js" as NotificationPolicy
+import "../features/notifications/policies/NotificationPolicy.js" as NotificationPolicy
 
 TestCase {
     name: "NotificationPolicy"
@@ -36,5 +36,24 @@ TestCase {
         compare(NotificationPolicy.safeImageSource("https://example.com/image.png", 64), "");
         compare(NotificationPolicy.safeImageSource("data:image/png;base64,AAAA", 64), "");
         compare(NotificationPolicy.safeImageSource(`file:///${"x".repeat(64)}`, 64), "");
+    }
+
+    function test_actionDescriptors() {
+        compare(NotificationPolicy.actionDescriptors([
+            { identifier: "secondary", text: "  Secondary  " },
+            { identifier: "default", text: "<b>Open item</b>" },
+            { identifier: "ignored", text: "Ignored" }
+        ], 2, 20), [
+            { index: 0, primary: false, text: "Secondary" },
+            { index: 1, primary: true, text: "Open item" }
+        ]);
+    }
+
+    function test_primaryActionFallback() {
+        const actions = [{ identifier: "first", text: "" }, { identifier: "second", text: "Other" }];
+        compare(NotificationPolicy.primaryActionIndex(actions), 0);
+        compare(NotificationPolicy.primaryActionText(actions, 20), "Open");
+        compare(NotificationPolicy.primaryActionIndex([]), -1);
+        compare(NotificationPolicy.primaryActionText([], 20), "");
     }
 }

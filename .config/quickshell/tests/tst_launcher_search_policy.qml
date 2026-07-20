@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../LauncherSearchPolicy.js" as LauncherSearchPolicy
+import "../features/launcher/policies/LauncherSearchPolicy.js" as LauncherSearchPolicy
 
 TestCase {
     name: "LauncherSearchPolicy"

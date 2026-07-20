@@ -1,26 +1,42 @@
 import QtQuick
-import "../../theme"
+import qs.theme
 
 Text {
   id: root
 
-  property string tone: "primary"
-  property string size: "md"
+  enum Tone {
+    Primary,
+    Muted,
+    Subtle,
+    Accent,
+    OnAccent
+  }
+
+  enum Size {
+    ExtraSmall,
+    Small,
+    Medium,
+    Large,
+    ExtraLarge
+  }
+
+  property int tone: UiText.Tone.Primary
+  property int size: UiText.Size.Medium
 
   color: {
-    if (tone === "muted") return Theme.textMuted;
-    if (tone === "subtle") return Theme.textSubtle;
-    if (tone === "accent") return Theme.accentStrong;
-    if (tone === "onAccent") return Theme.textOnAccent;
+    if (tone === UiText.Tone.Muted) return Theme.textMuted;
+    if (tone === UiText.Tone.Subtle) return Theme.textSubtle;
+    if (tone === UiText.Tone.Accent) return Theme.accentStrong;
+    if (tone === UiText.Tone.OnAccent) return Theme.textOnAccent;
     return Theme.text;
   }
 
   font.family: Theme.fontFamily
   font.pixelSize: {
-    if (size === "xs") return Theme.textXs;
-    if (size === "sm") return Theme.textSm;
-    if (size === "lg") return Theme.textLg;
-    if (size === "xl") return Theme.textXl;
+    if (size === UiText.Size.ExtraSmall) return Theme.textXs;
+    if (size === UiText.Size.Small) return Theme.textSm;
+    if (size === UiText.Size.Large) return Theme.textLg;
+    if (size === UiText.Size.ExtraLarge) return Theme.textXl;
     return Theme.textMd;
   }
 }

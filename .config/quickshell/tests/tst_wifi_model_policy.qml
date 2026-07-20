@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../services/WifiModelPolicy.js" as WifiModelPolicy
+import "../features/controlcenter/services/WifiModelPolicy.js" as WifiModelPolicy
 
 TestCase {
     name: "WifiModelPolicy"

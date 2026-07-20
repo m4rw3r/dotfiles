@@ -1,5 +1,6 @@
 import QtQuick
-import "../../theme"
+import qs.theme
+import qs.ui.primitives as Ui
 
 Item {
   id: root
@@ -25,7 +26,7 @@ Item {
     backgroundColor: root.highlighted ? (root.pressed ? Theme.toggleOnStrong : Theme.toggleOn) : ((root.pressed || root.open) ? Theme.fieldAlt : Theme.field)
     borderColor: root.highlighted ? Theme.borderStrong : (root.open ? Theme.borderStrong : Theme.borderSubtle)
     iconColor: root.highlighted ? Theme.textOnAccent : Theme.text
-    textTone: root.highlighted ? "onAccent" : "primary"
+    textTone: root.highlighted ? Ui.UiText.Tone.OnAccent : Ui.UiText.Tone.Primary
   }
 
   MouseArea {

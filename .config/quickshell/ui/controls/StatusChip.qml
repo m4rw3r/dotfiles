@@ -1,6 +1,6 @@
 import QtQuick
-import "../primitives" as Ui
-import "../../theme"
+import qs.ui.primitives as Ui
+import qs.theme
 
 Ui.UiSurface {
   id: root
@@ -10,7 +10,7 @@ Ui.UiSurface {
 
   implicitWidth: chipRow.implicitWidth + Theme.gapLg
   implicitHeight: Theme.controlSm
-  tone: "field"
+  tone: Ui.UiSurface.Tone.Field
   outlined: false
   radius: Theme.radiusMd
 
@@ -33,8 +33,8 @@ Ui.UiSurface {
     Ui.UiText {
       anchors.verticalCenter: parent.verticalCenter
       text: root.text
-      size: "sm"
-      tone: "primary"
+      size: Ui.UiText.Size.Small
+      tone: Ui.UiText.Tone.Primary
       font.weight: Font.DemiBold
     }
   }

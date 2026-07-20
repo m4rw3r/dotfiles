@@ -1,50 +1,52 @@
 # ExecPlan Index
 
-This index lists canonical task ExecPlans, their current implementation order, retired or superseded plans, and completed work. Update the tables when plan status or priority changes; detailed history belongs in each ExecPlan.
+This index is the authoritative status summary for Quickshell ExecPlans. Detailed plans preserve implementation history, including pre-change descriptions that are no longer descriptions of the current tree.
 
-Status meanings:
+## Status meanings
 
-- `Implemented`: implementation and automated validation are recorded as complete.
-- `Code complete`: code implementation is recorded as complete, but non-code acceptance remains.
-- `Planned`: only planning, review, or baseline work is recorded; implementation checkboxes remain open.
-- `Partial`: substantial implementation is recorded, but major implementation checkboxes remain open.
-- `Historical`: implementation history remains useful, but any remaining follow-up scope has moved elsewhere.
-- `Retired`: keep the file for historical context, but do not execute it standalone unless it is re-scoped.
-- `Obsolete`: keep the file only as historical evidence; its implementation path was intentionally abandoned and must not be executed.
-- `Invalidated`: keep the file only as historical evidence; it is stale, factually wrong, or contradicts current requirements and must not be executed.
+- `Implemented`: implementation and automated validation are complete.
+- `Code complete`: implementation is complete, but environment-dependent or clean-start acceptance evidence remains unrecorded.
+- `Planned`: implementation has not started.
+- `Partial`: implementation work remains.
+- `Historical`: retained implementation history with no active work.
+- `Retired`, `Obsolete`, or `Invalidated`: must not be executed without re-scoping.
 
-Implementation timestamps are UTC and use the recorded completion or final validation timestamp for the implementation, not merely the plan creation time.
+## Current state
 
-## Numbering
+EP-008 is code complete in the source tree; live-session and manual acceptance remain environment-limited. EP-001 through EP-007 have all been implemented. Earlier open work is limited to acceptance evidence that requires the real user session, a natural service start, or unavailable hardware.
 
-Current task ExecPlans use stable `EP-NNN` identifiers matching their `ep-NNN-*.md` filenames. The identifiers were assigned from the reviewed implementation order and must not be reused or renumbered when priorities change or a plan is retired, superseded, renamed, or completed.
+Completed plans are historical instructions, not a queue. Do not execute them again; create a new ExecPlan for new work.
 
-Directory invariant: `execplans/` contains `README.md`, canonical `ep-NNN-*.md` task plans, and explicitly listed legacy historical plans. `tray-rail-control-center.md` predates the numbered task sequence and remains unnumbered completed history.
+## Planned implementation
 
-## Suggested Implementation Order
+No implementation plans are currently queued.
 
-Rows are listed in intended execution order; the stable EP ID in each link is not a priority number.
+## Completed implementation
 
-| ExecPlan | Status | Why this order |
-| --- | --- | --- |
-| [EP-001: Replace Notification QtMultimedia Playback With `pw-play`](ep-001-replace-notification-qtmultimedia-with-pw-play.md) | Planned | Execute first because EP-002 declares the media replacement and its README merge as prerequisites; this also preserves the option of an isolated natural-start memory measurement. |
-| [EP-002: Demand-Load And Safely Unload The Control-Center Graph](ep-002-demand-load-control-center.md) | Planned | Execute after EP-001 so the shared README update is serialized and control-center memory evidence can be attributed correctly. |
-| [EP-003: Demand-Load One Launcher Presentation On The Active Output](ep-003-demand-load-launcher-presentation.md) | Planned | Establish the launcher lifecycle and final `Launcher.qml` ownership before later launcher model-allocation work. |
-| [EP-004: Reduce Popup And Overlay Surface Cost With Measured Consolidation](ep-004-reduce-native-gpu-surfaces.md) | Planned | Execute after EP-002 because this plan must inspect the final control-center window owner and supports the demand-loaded `ControlCenterHost.qml` topology. |
-| [EP-005: Gate Closed Popover And Inactive Tray Delegate Models](ep-005-gate-popover-tray-delegate-models.md) | Planned | Apply delegate gating after the control-center and surface topology settles, preserving the two tray hosts and lightweight resident attention tracking. |
-| [EP-006: Virtualize Notification History Without Losing Interaction State](ep-006-virtualize-notification-history.md) | Planned | Execute after popover lifecycle and model gating because it changes the notification popover and `ControlCenter.qml` state ownership in greater depth. |
+Implementation timestamps are UTC and identify the recorded final implementation or validation event.
 
-## Merge, Retire, Obsolete, Or Invalidate Instead Of Standalone Implementation
+| Implementation timestamp | ExecPlan | Status | Current result |
+| --- | --- | --- | --- |
+| 2026-07-20T19:21:14Z | [EP-008: Hard-cut Quickshell into a feature-owned architecture](ep-008-hard-cut-feature-architecture.md) | Code complete | Production code is feature-owned under `features/` with shared infrastructure under `core/`; source manifests and obsolete paths are removed. Live IPC/surface/journal/resident-harness and manual acceptance require the actual user session. |
+| 2026-03-10T15:51:00Z | [Implement A Top-Right Tray Rail That Cooperates With The Control Center](tray-rail-control-center.md) | Implemented | Standalone and companion tray behavior is implemented. |
+| 2026-07-17T13:57:00Z | [EP-001: Replace Notification QtMultimedia Playback With `pw-play`](ep-001-replace-notification-qtmultimedia-with-pw-play.md) | Code complete | Notification sound uses a replaceable short-lived `pw-play` child; clean-start mapping evidence remains. |
+| 2026-07-17T15:27:00Z | [EP-002: Demand-Load And Safely Unload The Control-Center Graph](ep-002-demand-load-control-center.md) | Code complete | The control-center host is synchronously demand-loaded and drains operations before unloading; clean-start memory evidence remains. |
+| 2026-07-18T11:29:00Z | [EP-003: Demand-Load One Launcher Presentation On The Active Output](ep-003-demand-load-launcher-presentation.md) | Code complete | One launcher presentation is demand-loaded; multi-output, touch-OSK, visual, and next-natural-start evidence remain environment-limited. |
+| 2026-07-19T08:41:00Z | [EP-004: Reduce Popup And Overlay Surface Cost With Measured Consolidation](ep-004-reduce-native-gpu-surfaces.md) | Implemented | Popups are content-sized and the volume surface unmaps when idle. Control-center surface consolidation was measured and rejected because it increased VRAM. |
+| 2026-07-20T07:11:00Z | [EP-005: Gate Closed Popover And Inactive Tray Delegate Models](ep-005-gate-popover-tray-delegate-models.md) | Code complete | Closed popovers and inactive tray hosts no longer instantiate repeated visual models; clean-start memory evidence remains. |
+| 2026-07-20T07:32:00Z | [EP-006: Virtualize Notification History Without Losing Interaction State](ep-006-virtualize-notification-history.md) | Code complete | Notification history uses a variable-height `ListView` with externalized interaction state; clean-start memory evidence remains. |
+| 2026-07-20T07:56:00Z | [EP-007: Reduce Wi-Fi And Launcher Search Allocation Churn](ep-007-reduce-model-allocation-churn.md) | Implemented | Wi-Fi refreshes are coalesced and launcher normalization/ranking records are cached without changing result ordering. |
 
-Rows in this section are the authoritative retirement, obsolescence, invalidation, and supersession records. If a referenced ExecPlan's own progress still has open tasks or lacks a retired, obsolete, or invalidated banner, do not execute it standalone; use the replacement plan listed here or re-scope it first.
+## Outstanding acceptance evidence
 
-No ExecPlans are currently retired, obsolete, invalidated, or superseded.
+| Scope | Evidence still needed |
+| --- | --- |
+| EP-001, EP-002, EP-005, EP-006 | At the next natural Quickshell start, record one combined clean-start and post-workload memory comparison. The changes can no longer be attributed independently because all are already present. Do not restart Quickshell to manufacture this evidence. |
+| EP-003 | On suitable hardware, verify real multi-output handoff/disconnection, touch-OSK fallback, and direct visual animation/blur behavior. Record an equivalently aged next-natural-start process and DRM comparison. |
+| EP-008 | In the actual running user session, complete IPC/live-reload, normalized Niri surface, resident enum/snapshot/command harness, journal, and manual validation without restarting Quickshell. |
 
-## Already Implemented
+## Numbering and layout
 
-Ordered by implementation timestamp, oldest first.
+Current task plans use stable `EP-NNN` identifiers matching their `ep-NNN-*.md` filenames. Identifiers must not be reused or renumbered. `tray-rail-control-center.md` predates the numbered sequence and remains unnumbered implementation history.
 
-| Implementation timestamp | ExecPlan | Status |
-| --- | --- | --- |
-| 2026-03-10T15:51:00Z | [Implement A Top-Right Tray Rail That Cooperates With The Control Center](tray-rail-control-center.md) | Implemented |
-| 2026-07-20T07:56:00Z | [EP-007: Reduce Wi-Fi And Launcher Search Allocation Churn](ep-007-reduce-model-allocation-churn.md) | Implemented |
+`execplans/` contains this index, canonical numbered plans, and explicitly indexed historical plans. Detailed evidence remains in each plan rather than being duplicated here.

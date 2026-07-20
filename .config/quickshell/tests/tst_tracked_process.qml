@@ -23,7 +23,7 @@ TestCase {
         prematurePendingFalseCount = 0;
         replacementGeneration = -1;
 
-        const component = Qt.createComponent(Qt.resolvedUrl("../services/TrackedProcess.qml"), Component.PreferSynchronous);
+        const component = Qt.createComponent(Qt.resolvedUrl("../core/processes/TrackedProcess.qml"), Component.PreferSynchronous);
         if (component.status !== Component.Ready) {
             skip(`Quickshell QML plugins are unavailable to qmltestrunner: ${component.errorString()}`);
             return;

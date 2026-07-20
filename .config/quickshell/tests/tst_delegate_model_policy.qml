@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../DelegateModelPolicy.js" as DelegateModelPolicy
+import "../core/models/DelegateModelPolicy.js" as DelegateModelPolicy
 
 TestCase {
     name: "DelegateModelPolicy"

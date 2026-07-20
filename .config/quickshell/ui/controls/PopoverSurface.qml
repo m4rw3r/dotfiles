@@ -1,6 +1,6 @@
 import QtQuick
-import "../primitives" as Ui
-import "../../theme"
+import qs.ui.primitives as Ui
+import qs.theme
 
 Ui.UiSurface {
   id: root
@@ -13,7 +13,7 @@ Ui.UiSurface {
   height: implicitHeight
   implicitWidth: Theme.popoverWidthSm
   implicitHeight: popoverColumn.implicitHeight + verticalPadding * 2
-  tone: "submenu"
+  tone: Ui.UiSurface.Tone.Submenu
   outlined: false
   radius: Theme.radiusMd
   z: 8

@@ -1,0 +1,52 @@
+#!/usr/bin/env zsh
+set -eu
+
+if (( $# == 0 )); then
+  print -u2 -- "usage: ${0:t} <command> [args...]"
+  exit 64
+fi
+
+root="${0:A:h:h}"
+mirror="$(mktemp -d)"
+cleanup() {
+  rm -rf -- "$mirror"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+mkdir -p "$mirror/qs"
+for directory in core features icons theme ui; do
+  if [[ -d "$root/$directory" ]]; then
+    cp -a "$root/$directory" "$mirror/qs/$directory"
+  fi
+done
+
+for module_directory in "$mirror"/qs/**/*(/N); do
+  qml_files=("$module_directory"/*.qml(N))
+  if (( ${#qml_files} == 0 )); then
+    continue
+  fi
+
+  relative_path="${module_directory#$mirror/qs/}"
+  module_name="qs.${relative_path//\//.}"
+  manifest="$module_directory/qmldir"
+  print -r -- "module $module_name" > "$manifest"
+
+  for source_file in "${qml_files[@]}"; do
+    type_name="${source_file:t:r}"
+    file_name="${source_file:t}"
+    if rg -q '^pragma Singleton' "$source_file"; then
+      print -r -- "singleton $type_name 1.0 $file_name" >> "$manifest"
+    else
+      print -r -- "$type_name 1.0 $file_name" >> "$manifest"
+    fi
+  done
+done
+
+export QML_IMPORT_PATH="$mirror${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+set +e
+"$@"
+child_status=$?
+set -e
+exit $child_status

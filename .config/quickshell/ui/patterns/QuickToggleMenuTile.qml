@@ -1,6 +1,6 @@
 import QtQuick
-import "../primitives" as Ui
-import "../../theme"
+import qs.theme
+import qs.ui.primitives as Ui
 
 Item {
   id: root
@@ -28,7 +28,7 @@ Item {
     backgroundColor: root.active ? (root.primaryPressed ? Theme.toggleOnStrong : Theme.toggleOn) : (root.primaryPressed ? Theme.fieldPressed : Theme.field)
     borderColor: root.active ? Theme.borderStrong : (root.menuOpen ? Theme.borderStrong : Theme.borderSubtle)
     iconColor: root.active ? Theme.textOnAccent : Theme.text
-    textTone: root.active ? "onAccent" : "primary"
+    textTone: root.active ? Ui.UiText.Tone.OnAccent : Ui.UiText.Tone.Primary
     split: true
     trailingWidth: root.splitWidth
     splitWidth: root.splitWidth

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls as QtControls
-import "../primitives" as Ui
-import "../../theme"
+import qs.ui.primitives as Ui
+import qs.theme
 
 Item {
   id: root
@@ -73,8 +73,8 @@ Item {
       anchors.centerIn: parent
       text: root.valueText
       visible: root.showValueText && !root.hasTrailingAccessory
-      size: "xs"
-      tone: "muted"
+      size: Ui.UiText.Size.ExtraSmall
+      tone: Ui.UiText.Tone.Muted
       font.weight: Font.DemiBold
     }
   }

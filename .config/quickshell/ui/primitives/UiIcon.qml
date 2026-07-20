@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.impl as QtQuickControlsImpl
-import "../../icons" as Icons
-import "../../theme"
+import qs.icons as Icons
+import qs.theme
 
 Item {
   id: root

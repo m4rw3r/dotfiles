@@ -9,7 +9,7 @@ TestCase {
   property var overlayComponent: null
 
   function init() {
-    overlayComponent = Qt.createComponent(Qt.resolvedUrl("../VolumeOverlay.qml"), Component.PreferSynchronous);
+    overlayComponent = Qt.createComponent(Qt.resolvedUrl("../features/volume/VolumeOverlayContent.qml"), Component.PreferSynchronous);
     if (overlayComponent.status !== Component.Ready)
       skip(`Quickshell QML plugins are unavailable to qmltestrunner: ${overlayComponent.errorString()}`);
   }

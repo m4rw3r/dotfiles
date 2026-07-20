@@ -1,6 +1,6 @@
 import QtQuick
-import "../primitives" as Ui
-import "../../theme"
+import qs.theme
+import qs.ui.primitives as Ui
 
 Item {
   id: root
@@ -10,7 +10,7 @@ Item {
   property color backgroundColor: Theme.field
   property color borderColor: Theme.borderSubtle
   property color iconColor: Theme.text
-  property string textTone: "primary"
+  property int textTone: Ui.UiText.Tone.Primary
   property bool split: false
   property int trailingWidth: 0
   property int splitWidth: Theme.tileSplitWidth
@@ -64,7 +64,6 @@ Item {
 
   Ui.UiIcon {
     id: leadingIcon
-
     anchors.left: parent.left
     anchors.leftMargin: Theme.gapSm
     anchors.verticalCenter: parent.verticalCenter
@@ -74,7 +73,6 @@ Item {
 
   Item {
     id: trailingSlot
-
     anchors.top: parent.top
     anchors.bottom: parent.bottom
     anchors.right: parent.right
@@ -89,7 +87,7 @@ Item {
     anchors.rightMargin: trailingSlot.width > 0 ? Theme.gapXs : 0
     anchors.verticalCenter: parent.verticalCenter
     text: root.title
-    size: "md"
+    size: Ui.UiText.Size.Medium
     tone: root.textTone
     font.weight: Font.DemiBold
     elide: Text.ElideRight

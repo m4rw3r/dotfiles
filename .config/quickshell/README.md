@@ -4,38 +4,44 @@ Quickshell desktop shell with launcher, control-center, notification, tray, volu
 
 ## What it does
 
-- Full-screen app launcher with search and ranked matching
-- Multi-screen launcher windows (one per detected screen)
-- Theme-aware control panel with runtime theme switching
-- Hidden-on-demand system tray rail with attention peek + control-center companion mode
+- Full-screen app launcher with ranked search and one demand-loaded presentation on the focused output
+- Theme-aware control center with runtime theme switching
+- Hidden-on-demand system tray rail with attention peek and control-center companion modes
 - Notification toasts and grouped history with replacement updates, actions, and bounded content images
-- Standalone widget gallery for previewing reusable controls and patterns
-- Shared styling primitives for consistent surfaces and text
-- IPC handlers so keybinds/scripts can open, close, or toggle UI pieces
+- Resident volume and session-action controllers with feature-owned surfaces
+- Standalone gallery for shared UI and gallery-only examples
+- IPC handlers for keybindings and scripts
 
-## Files
+## Architecture
 
-- `shell.qml` - Main shell definition (UI windows + IPC wiring)
-- `gallery.qml` - Standalone widget-gallery entry point
-- `Launcher.qml` - Launcher logic and UI
-- `ControlCenter.qml` - Shade/control panel content
-- `ControlCenterHost.qml` - Demand-loaded owner for the control-center windows, companion tray, and panel graph
-- `NotificationCenter.qml` - Notification lifecycle, history, actions, and Niri activation
-- `NotificationToastStack.qml` - Top-right notification presentation
-- `TrayRail.qml` - Vertical tray rail used as a top-right peek or beside the control center
-- `WidgetGallery.qml` - Scrollable gallery for the shared widget library
-- `WidgetGalleryWindow.qml` - Overlay window wrapper for the gallery
-- `theme/Theme.qml` - Singleton design tokens + theme persistence
-- `ui/primitives/*.qml` - Reusable styled widgets
-- `ui/controls/*.qml` - Shared interactive controls
-- `ui/patterns/*.qml` - Reusable higher-level UI patterns
+`shell.qml` is the composition root. User-visible capabilities own their controllers, presentation, policies, services, and concrete Wayland surfaces under `features/`:
 
-## Widget library
+- `features/controlcenter/` — transient facade, domain controllers/services, panel, popovers, and two control-center surfaces
+- `features/launcher/` — resident search/paging/output state and demand-loaded launcher presentation
+- `features/notifications/` — live source, immutable snapshots, deadlines, activation/sound, history, and toast surface
+- `features/tray/` — resident item registry/state plus standalone and companion presentations
+- `features/session/` — canonical session actions and banner surface
+- `features/volume/` — resident PipeWire controller, animated content, and volume surface
+- `features/gallery/` — standalone gallery and examples that are not production UI APIs
 
-- `ui/primitives/` holds low-level styling pieces like text, surfaces, scrims, and icons.
-- `ui/controls/` holds reusable interactive widgets like buttons, sliders, menus, toggles, and icon buttons.
-- `ui/patterns/` holds higher-level composed widgets like quick tiles.
-- `WidgetGallery.qml` is the design sandbox for checking states, spacing, tones, and behavior without opening the full control center.
+Cross-feature process and model infrastructure lives under `core/`. Shared enum-backed primitives, controls, and patterns remain under `ui/`; theme names and persisted theme state remain strings under `theme/`. Cross-directory QML uses Quickshell's `qs.*` imports, with no source `qmldir` manifests.
+
+Important entrypoints and infrastructure:
+
+- `shell.qml` — production composition and IPC
+- `gallery.qml` — standalone gallery entrypoint
+- `core/processes/TrackedProcess.qml` — interactive process sessions
+- `core/processes/TrackedCommand.qml` — finite replacement-aware commands with captured output
+- `theme/Theme.qml` — singleton tokens and theme persistence
+- `scripts/with-qml-modules` — temporary module mirror for stock Qt tooling
+
+## Shared UI
+
+- `ui/primitives/` contains text, surfaces, scrims, and icon primitives.
+- `ui/controls/` contains reusable buttons, sliders, menu items, popover actions, and related controls.
+- `ui/patterns/` contains production quick-tile patterns.
+- Closed visual selector APIs use scoped QML enums rather than string literals.
+- Gallery-only menus, toggles, sample quick tiles, and sections live in `features/gallery/components/`.
 
 ## IPC targets
 
@@ -57,6 +63,11 @@ Quickshell desktop shell with launcher, control-center, notification, tray, volu
 - `open()`
 - `close()`
 - `search(query: string)`
+- read-only properties `presentationLoaded` and `presentationOutput`
+
+`volume`
+- `flash()`
+- read-only properties `surfaceMapped` and `ready`
 
 `theme`
 - `current()`
@@ -72,18 +83,15 @@ The gallery runs as a separate Quickshell instance and exits when Escape or the 
 qs -n -d -p "$HOME/.config/quickshell/gallery.qml"
 ```
 
-`-n` prevents duplicate gallery instances and `-d` detaches it from the invoking shell. The explicit path is required because the root `shell.qml` registers this directory as Quickshell's default configuration, so named subdirectories are not discovered.
+The explicit path is required because the root `shell.qml` registers this directory as the default configuration.
 
 ## Tray behavior
 
-- The tray is hidden by default and only peeks into the top-right corner when attention is needed or when forced through IPC.
-- Tapping the peek opens the tray rail by itself; it does not open the control center.
-- If the control center opens while the tray is visible, the tray shifts left and becomes a companion rail beside it.
-- If the tray was opened from the peek, closing the control center leaves the tray expanded in the top-right corner.
-- If the tray was opened only from the control-center button, closing the control center collapses it back to a peek or hides it.
-- In expanded mode, menu-capable tray items expose a separate menu affordance so the default action and the context menu are both reachable.
-
-From a shell, you can exercise the tray directly:
+- The tray is hidden by default and peeks when attention is needed or forced through IPC.
+- Activating the peek opens the standalone rail without opening the control center.
+- While the control center is open, the usable tray host is its companion rail.
+- User-pinned intent survives attention changes and determines whether closing the control center leaves the tray expanded.
+- Each host owns its own native-menu anchor.
 
 ```bash
 qs ipc call tray peek
@@ -94,66 +102,32 @@ qs ipc call tray toggle
 
 ## Control-center lifecycle
 
-- The complete control-center graph is created synchronously on open and destroyed while closed and idle.
-- Closing hides the windows immediately, stops Wi-Fi scanning and Bluetooth discovery, and retains the hidden graph only while a tracked command or follow-up refresh is settling.
-- Notification group expansion and command completion messages survive reconstruction; passwords, popup selection, confirmation state, and staged slider values do not.
-- Native tray menus are closed against their still-visible parent window before the control-center host is released.
-
-Lifecycle state is observable through IPC:
+The complete control-center graph is created synchronously on demand. Closing hides both surfaces immediately, commits staged audio/brightness values, stops scans and discovery, closes native tray menus against their valid parent, and retains the graph only until commands and follow-up work settle. Notification group expansion and command completion messages can survive reconstruction; passwords, popup selection, confirmation state, and staged values do not.
 
 ```bash
 qs ipc call ui controlCenterLoaded
 qs ipc call ui controlCenterPendingOperations
 ```
 
-Closed idle output is `false` and `0`. A command started by the panel may temporarily keep the first value `true` after the windows hide.
+Closed idle output is `false` and `0`.
 
 ## Notification behavior
 
-- Notification sounds run in a replaceable short-lived `pw-play` child at 70 percent stream volume.
-- Application replacements update their existing entry without replaying the notification sound or changing read state.
-- Positive D-Bus expiration values control the live notification exactly; toast presentation remains clamped to 3.5-12 seconds.
-- Persistent notifications with a zero timeout leave the toast after 6.5 seconds but remain actionable in history until dismissed or recalled.
-- Transient and critical zero-timeout notifications stay visible until dismissed or displaced by toast queue pressure.
-- History and live Quickshell objects are independently capped at 80; at most three toasts and twelve actions per notification are exposed.
-- The first two actions are shown directly and additional actions expand under `More`.
-- Content images accept local `file:` and Quickshell `image://` sources, decode asynchronously without cache retention, and request a bounded size.
-
-## Niri bind example
-
-Add a bind like this to `~/.config/niri/config.kdl`:
-
-```kdl
-binds {
-    Mod+Shift+G { spawn "qs" "-n" "-d" "-p" "/home/m4rw3r/.config/quickshell/gallery.qml"; }
-}
-```
-
-Then reload Niri:
-
-```bash
-niri msg action reload-config
-```
-
-## Gallery contents
-
-- Theme tone swatches and core typography samples
-- Shared button and icon-button states
-- Toggle states with live interaction
-- Slider variants for media, brightness, and stepped values
-- Menu and menu-item examples for popovers and selection lists
-- Quick-tile patterns that mirror the control center split-action layout
+- Plain immutable snapshots are separate from UID-indexed live notification objects.
+- History and live objects are independently capped at 80; toasts at three; actions at twelve.
+- One resident deadline controller schedules toast and protocol expiration.
+- Positive protocol timeouts are honored; toast display is clamped to 3.5–12 seconds.
+- Persistent zero-timeout notifications leave the toast after 6.5 seconds and remain in history.
+- Transient and critical zero-timeout toasts remain until dismissed or displaced.
+- Replacement generations do not replay sound or change read state.
+- Activation validates Niri window IDs before focus and falls back to the primary action.
 
 ## Validation
 
-Run the complete QML lint and test suite with:
+Run the complete lint and test suite with:
 
 ```bash
 ./scripts/check
 ```
 
-The script resolves the configuration root from its own path, so it can be invoked from any working directory. It rejects lint warnings, test failures, blacklisted tests, and skips other than the known cases caused by Gentoo's statically embedded Quickshell QML plugin.
-
-## Status
-
-Launcher, control panel, and standalone widget gallery are functional. The main shell's theme state persists across reloads and can be changed from IPC or the control panel; the gallery can switch its own preview theme.
+Stock Qt tools are invoked through `scripts/with-qml-modules`, which generates temporary out-of-tree manifests and leaves the source tree manifest-free. Known skips are limited to tests that cannot load Gentoo's statically embedded Quickshell plugins.

@@ -1,10 +1,12 @@
 pragma ComponentBehavior: Bound
 
-import QtQuick
 import Quickshell
+import qs.features.gallery as GalleryFeature
 
 ShellRoot {
-  WidgetGalleryWindow {
+  GalleryFeature.WidgetGalleryWindow {
+    // qmllint disable missing-property
     onCloseRequested: Qt.quit()
+    // qmllint enable missing-property
   }
 }

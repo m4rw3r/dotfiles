@@ -1,6 +1,6 @@
 import QtQuick
-import "../primitives" as Ui
-import "../../theme"
+import qs.ui.primitives as Ui
+import qs.theme
 
 Item {
   id: root
@@ -36,7 +36,7 @@ Item {
     Ui.UiText {
       width: parent.width
       text: root.title
-      size: "md"
+      size: Ui.UiText.Size.Medium
       font.weight: Font.Medium
       elide: Text.ElideRight
     }
@@ -45,8 +45,8 @@ Item {
       width: parent.width
       visible: text !== ""
       text: root.subtitle
-      size: "xs"
-      tone: "muted"
+      size: Ui.UiText.Size.ExtraSmall
+      tone: Ui.UiText.Tone.Muted
       elide: Text.ElideRight
     }
   }
@@ -67,8 +67,8 @@ Item {
       anchors.verticalCenter: parent.verticalCenter
       visible: text !== ""
       text: root.actionText
-      size: "xs"
-      tone: "muted"
+      size: Ui.UiText.Size.ExtraSmall
+      tone: Ui.UiText.Tone.Muted
       font.weight: Font.DemiBold
     }
 

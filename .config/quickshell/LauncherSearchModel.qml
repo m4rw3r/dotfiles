@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import "LauncherSearchPolicy.js" as LauncherSearchPolicy
 
 Item {
   id: root
@@ -13,6 +14,16 @@ Item {
   property var boostedEntries: []
   property int boostedEntryScore: 180
   property int maxUsageRecords: 160
+  property bool refreshScheduled: false
+  property bool entryCacheDirty: true
+  property bool hiddenLookupDirty: true
+  property bool boostedLookupDirty: true
+  property var cachedEntryRecords: []
+
+  property var hiddenLookup: ({})
+  property var boostedLookup: ({})
+  property var hiddenEntriesSnapshot: []
+  property var boostedEntriesSnapshot: []
 
   PersistentProperties {
     id: persistedUsage
@@ -22,254 +33,67 @@ Item {
     property string usageJson: "{}"
   }
 
-  function normalizeText(value) {
-    const text = String(value || "").toLowerCase();
-    if (!text.normalize)
-      return text;
+  function scheduleRefresh() {
+    if (refreshScheduled)
+      return;
 
-    try {
-      return text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
-    } catch (error) {
-      return text;
-    }
+    refreshScheduled = true;
+    Qt.callLater(root.flushScheduledRefresh);
   }
 
-  function searchWords(value) {
-    const parts = normalizeText(value).split(/[^a-z0-9]+/);
-    const words = [];
-    for (let i = 0; i < parts.length; i += 1) {
-      if (parts[i] !== "")
-        words.push(parts[i]);
-    }
-    return words;
+  function flushScheduledRefresh() {
+    if (!refreshScheduled)
+      return;
+
+    refreshScheduled = false;
+    refreshNow();
   }
 
-  function searchAcronym(value) {
-    const words = searchWords(value);
-    let acronym = "";
-    for (let i = 0; i < words.length; i += 1) {
-      acronym += words[i].charAt(0);
+  function invalidateEntryCache() {
+    entryCacheDirty = true;
+    scheduleRefresh();
+  }
+
+  function rebuildEntryCache() {
+    const entries = DesktopEntries.applications.values;
+    const records = [];
+    const seenEntryKeys = {};
+
+    for (let index = 0; index < entries.length; index += 1) {
+      const entry = entries[index];
+      if (!entry)
+        continue;
+
+      const record = LauncherSearchPolicy.buildEntryRecord(entry, index);
+      if (seenEntryKeys[record.key])
+        continue;
+      seenEntryKeys[record.key] = true;
+      records.push(record);
     }
-    return acronym;
+
+    cachedEntryRecords = records;
+    entryCacheDirty = false;
+  }
+
+  function rebuildHiddenLookup() {
+    hiddenLookup = LauncherSearchPolicy.buildCurationLookup(hiddenEntries);
+    hiddenEntriesSnapshot = LauncherSearchPolicy.snapshotCurationList(hiddenEntries);
+    hiddenLookupDirty = false;
+  }
+
+  function rebuildBoostedLookup() {
+    boostedLookup = LauncherSearchPolicy.buildCurationLookup(boostedEntries);
+    boostedEntriesSnapshot = LauncherSearchPolicy.snapshotCurationList(boostedEntries);
+    boostedLookupDirty = false;
   }
 
   function entryKey(entry) {
-    if (!entry)
-      return "";
-
-    const id = normalizeText(entry.id).trim();
-    if (id !== "")
-      return `id:${id}`;
-
-    const name = normalizeText(entry.name).trim();
-    const genericName = normalizeText(entry.genericName).trim();
-    const comment = normalizeText(entry.comment).trim();
-    const icon = normalizeText(entry.icon).trim();
-    return `meta:${name}|${genericName}|${comment}|${icon}`;
-  }
-
-  function addMatchKey(keys, value) {
-    const key = normalizeText(value).trim();
-    if (key !== "" && keys.indexOf(key) === -1)
-      keys.push(key);
-  }
-
-  function addDesktopIdMatchKeys(keys, value) {
-    const id = normalizeText(value).trim();
-    if (id === "")
-      return;
-
-    addMatchKey(keys, id);
-    addMatchKey(keys, `id:${id}`);
-    if (id.endsWith(".desktop")) {
-      const withoutSuffix = id.substring(0, id.length - 8);
-      addMatchKey(keys, withoutSuffix);
-      addMatchKey(keys, `id:${withoutSuffix}`);
-    } else {
-      addMatchKey(keys, `${id}.desktop`);
-      addMatchKey(keys, `id:${id}.desktop`);
+    for (let index = 0; index < cachedEntryRecords.length; index += 1) {
+      const record = cachedEntryRecords[index];
+      if (record.entry === entry)
+        return record.key;
     }
-  }
-
-  function entryMatchKeys(entry) {
-    const keys = [];
-    const id = normalizeText(entry.id).trim();
-    addDesktopIdMatchKeys(keys, id);
-    addMatchKey(keys, entryKey(entry));
-    addMatchKey(keys, entry.name);
-    addMatchKey(keys, entry.genericName);
-    addMatchKey(keys, entry.icon);
-    return keys;
-  }
-
-  function entryMatchesList(entry, list) {
-    if (!list)
-      return false;
-
-    const curationEntries = Array.isArray(list) ? list : [list];
-    if (curationEntries.length === 0)
-      return false;
-
-    const keys = entryMatchKeys(entry);
-    for (let i = 0; i < curationEntries.length; i += 1) {
-      const candidate = normalizeText(curationEntries[i]).trim();
-      if (candidate !== "" && keys.indexOf(candidate) !== -1)
-        return true;
-    }
-    return false;
-  }
-
-  function entryHidden(entry) {
-    return entryMatchesList(entry, hiddenEntries);
-  }
-
-  function entryBoosted(entry) {
-    return entryMatchesList(entry, boostedEntries);
-  }
-
-  function parseQuery(rawQuery) {
-    const normalizedQuery = normalizeText(rawQuery).trim();
-    if (normalizedQuery.startsWith("!")) {
-      return {
-        includeHidden: true,
-        text: normalizedQuery.substring(1).trim()
-      };
-    }
-
-    return {
-      includeHidden: false,
-      text: normalizedQuery
-    };
-  }
-
-  function isAlphaNumeric(character) {
-    if (!character || character.length === 0)
-      return false;
-
-    const code = character.charCodeAt(0);
-    return (code >= 48 && code <= 57) || (code >= 97 && code <= 122);
-  }
-
-  function isWordBoundary(text, index) {
-    return index <= 0 || !isAlphaNumeric(text.charAt(index - 1));
-  }
-
-  function fuzzySubsequenceScore(candidate, query) {
-    const candidateText = normalizeText(candidate);
-    const queryText = normalizeText(query);
-    if (queryText.length < 2 || candidateText === "" || queryText.length > candidateText.length)
-      return -1;
-
-    let position = 0;
-    let firstMatch = -1;
-    let previousMatch = -1;
-    let consecutiveMatches = 0;
-    let boundaryMatches = 0;
-    let gapPenalty = 0;
-
-    for (let i = 0; i < queryText.length; i += 1) {
-      const found = candidateText.indexOf(queryText.charAt(i), position);
-      if (found < 0)
-        return -1;
-
-      if (firstMatch < 0)
-        firstMatch = found;
-      if (found === previousMatch + 1)
-        consecutiveMatches += 1;
-      else if (previousMatch >= 0)
-        gapPenalty += found - previousMatch - 1;
-      if (isWordBoundary(candidateText, found))
-        boundaryMatches += 1;
-
-      previousMatch = found;
-      position = found + 1;
-    }
-
-    const rawScore = 20 + queryText.length * 6 + consecutiveMatches * 9 + boundaryMatches * 9 - firstMatch * 3 - gapPenalty * 2;
-    return Math.max(8, Math.min(45, rawScore));
-  }
-
-  function scoreTextField(candidate, query, baseScore) {
-    const candidateText = normalizeText(candidate).trim();
-    const queryText = normalizeText(query).trim();
-    if (candidateText === "" || queryText === "")
-      return -1;
-
-    if (candidateText === queryText)
-      return baseScore + 120;
-    if (candidateText.startsWith(queryText))
-      return baseScore + 90;
-    if (candidateText.includes(queryText))
-      return baseScore + 60;
-
-    const acronym = searchAcronym(candidateText);
-    if (acronym !== "" && acronym.startsWith(queryText))
-      return baseScore + 50;
-
-    const fuzzyScore = fuzzySubsequenceScore(candidateText, queryText);
-    if (fuzzyScore >= 0)
-      return baseScore + fuzzyScore;
-
-    return -1;
-  }
-
-  function keywordsText(entry) {
-    if (!entry.keywords)
-      return "";
-    if (entry.keywords.join)
-      return entry.keywords.join(" ");
-    return String(entry.keywords);
-  }
-
-  function scoreEntryToken(entry, token) {
-    const fields = [
-      {
-        value: entry.name,
-        baseScore: 500
-      },
-      {
-        value: entry.genericName,
-        baseScore: 340
-      },
-      {
-        value: keywordsText(entry),
-        baseScore: 260
-      },
-      {
-        value: entry.id,
-        baseScore: 200
-      },
-      {
-        value: entry.comment,
-        baseScore: 120
-      }
-    ];
-    let bestScore = -1;
-    for (let i = 0; i < fields.length; i += 1) {
-      const score = scoreTextField(fields[i].value, token, fields[i].baseScore);
-      if (score > bestScore)
-        bestScore = score;
-    }
-    return bestScore;
-  }
-
-  function scoreEntryText(entry, query) {
-    const queryText = normalizeText(query).trim();
-    if (queryText === "")
-      return 0;
-
-    const words = searchWords(queryText);
-    if (words.length <= 1)
-      return scoreEntryToken(entry, queryText);
-
-    let totalScore = 0;
-    for (let i = 0; i < words.length; i += 1) {
-      const tokenScore = scoreEntryToken(entry, words[i]);
-      if (tokenScore < 0)
-        return -1;
-      totalScore += tokenScore;
-    }
-    return totalScore;
+    return LauncherSearchPolicy.buildEntryRecord(entry, -1).key;
   }
 
   function nonNegativeInteger(value) {
@@ -359,13 +183,13 @@ Item {
     });
   }
 
-  function usageRecord(entry, state) {
+  function usageRecord(key, state) {
     const source = state || usageState();
-    return source.entries[entryKey(entry)] || null;
+    return source.entries[key] || null;
   }
 
-  function usageScore(entry, queryIsEmpty, state) {
-    const record = usageRecord(entry, state);
+  function usageScore(key, queryIsEmpty, state) {
+    const record = usageRecord(key, state);
     if (!record)
       return 0;
 
@@ -376,8 +200,8 @@ Item {
     return queryIsEmpty ? totalScore : Math.round(totalScore / 20);
   }
 
-  function boostScore(entry, queryIsEmpty) {
-    if (!entryBoosted(entry))
+  function boostScore(record, queryIsEmpty) {
+    if (!LauncherSearchPolicy.matchesCuration(record, boostedLookup))
       return 0;
     return queryIsEmpty ? boostedEntryScore : Math.round(boostedEntryScore / 2);
   }
@@ -401,64 +225,50 @@ Item {
     };
     state.nextSerial = serial + 1;
     saveUsageState(state);
-    refresh();
+    scheduleRefresh();
   }
 
-  function refresh() {
-    const parsedQuery = parseQuery(query);
+  function refreshNow() {
+    refreshScheduled = false;
+    if (!LauncherSearchPolicy.curationListMatchesSnapshot(hiddenEntries, hiddenEntriesSnapshot))
+      hiddenLookupDirty = true;
+    if (!LauncherSearchPolicy.curationListMatchesSnapshot(boostedEntries, boostedEntriesSnapshot))
+      boostedLookupDirty = true;
+    if (entryCacheDirty)
+      rebuildEntryCache();
+    if (hiddenLookupDirty)
+      rebuildHiddenLookup();
+    if (boostedLookupDirty)
+      rebuildBoostedLookup();
+
+    const parsedQuery = LauncherSearchPolicy.parseQuery(query);
     const effectiveQuery = parsedQuery.text;
     const queryIsEmpty = effectiveQuery === "";
-    const entries = DesktopEntries.applications.values;
+    const queryWords = LauncherSearchPolicy.searchWords(effectiveQuery);
     const usage = usageState();
     const ranked = [];
-    const seenEntryKeys = {};
 
-    for (let i = 0; i < entries.length; i += 1) {
-      const entry = entries[i];
-      if (!entry)
+    for (let index = 0; index < cachedEntryRecords.length; index += 1) {
+      const record = cachedEntryRecords[index];
+      if (!parsedQuery.includeHidden && LauncherSearchPolicy.matchesCuration(record, hiddenLookup))
         continue;
 
-      const key = entryKey(entry);
-      if (seenEntryKeys[key])
-        continue;
-      seenEntryKeys[key] = true;
-      if (!parsedQuery.includeHidden && entryHidden(entry))
-        continue;
-
-      const textScore = queryIsEmpty ? 0 : scoreEntryText(entry, effectiveQuery);
+      const textScore = queryIsEmpty ? 0 : LauncherSearchPolicy.scoreEntryText(record, effectiveQuery, queryWords);
       if (!queryIsEmpty && textScore < 0)
         continue;
 
-      const usagePoints = usageScore(entry, queryIsEmpty, usage);
-      const boostPoints = boostScore(entry, queryIsEmpty);
-      const record = usageRecord(entry, usage);
-      const name = normalizeText(entry.name).trim();
-      const id = normalizeText(entry.id).trim();
-
-      ranked.push({
-        entry,
-        score: textScore + usagePoints + boostPoints,
-        textScore,
-        usage: usagePoints,
-        boost: boostPoints,
-        lastLaunchSerial: record ? record.lastLaunchSerial : 0,
-        sortKey: name !== "" ? name : (id !== "" ? id : key)
-      });
+      const usagePoints = usageScore(record.key, queryIsEmpty, usage);
+      const boostPoints = boostScore(record, queryIsEmpty);
+      const usageEntry = usageRecord(record.key, usage);
+      record.score = textScore + usagePoints + boostPoints;
+      record.textScore = textScore;
+      record.usage = usagePoints;
+      record.boost = boostPoints;
+      record.lastLaunchSerial = usageEntry ? usageEntry.lastLaunchSerial : 0;
+      ranked.push(record);
     }
 
-    ranked.sort((a, b) => {
-      if (b.score !== a.score)
-        return b.score - a.score;
-      if (b.textScore !== a.textScore)
-        return b.textScore - a.textScore;
-      if (b.boost !== a.boost)
-        return b.boost - a.boost;
-      if (b.usage !== a.usage)
-        return b.usage - a.usage;
-      if (b.lastLaunchSerial !== a.lastLaunchSerial)
-        return b.lastLaunchSerial - a.lastLaunchSerial;
-      return a.sortKey.localeCompare(b.sortKey);
-    });
+    ranked.sort(LauncherSearchPolicy.compareRanked);
 
     const limited = [];
     const resultLimit = Math.min(ranked.length, limit);
@@ -466,20 +276,27 @@ Item {
       limited.push(ranked[i].entry);
     }
 
-    results = limited;
+    if (!LauncherSearchPolicy.sameEntryList(results, limited))
+      results = limited;
   }
 
-  onQueryChanged: refresh()
-  onLimitChanged: refresh()
-  onHiddenEntriesChanged: refresh()
-  onBoostedEntriesChanged: refresh()
-  Component.onCompleted: refresh()
+  onQueryChanged: scheduleRefresh()
+  onLimitChanged: scheduleRefresh()
+  onHiddenEntriesChanged: {
+    hiddenLookupDirty = true;
+    scheduleRefresh();
+  }
+  onBoostedEntriesChanged: {
+    boostedLookupDirty = true;
+    scheduleRefresh();
+  }
+  Component.onCompleted: scheduleRefresh()
 
   Connections {
     target: DesktopEntries
 
     function onApplicationsChanged() {
-      root.refresh();
+      root.invalidateEntryCache();
     }
   }
 }

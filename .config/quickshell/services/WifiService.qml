@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQml
 import QtQuick
 import Quickshell.Networking
+import "WifiModelPolicy.js" as WifiModelPolicy
 
 Item {
   id: root
@@ -25,6 +26,7 @@ Item {
   property bool networkStateChanging: false
   property bool operationBusy: false
   property bool pendingPasswordSubmitted: false
+  property bool refreshScheduled: false
 
   readonly property string noAdapterError: "No Wi-Fi adapter found."
 
@@ -153,7 +155,7 @@ Item {
 
   function networkList(device) {
     const sourceNetworks = networkObjects(device);
-    const deduped = {};
+    const winners = {};
 
     for (let index = 0; index < sourceNetworks.length; index += 1) {
       const sourceNetwork = sourceNetworks[index];
@@ -161,42 +163,90 @@ Item {
       if (ssid === "")
         continue;
 
-      const row = {
-        active: !!sourceNetwork.connected,
-        bssid: "",
-        ssid,
-        signal: signalPercent(sourceNetwork),
-        security: securityLabel(sourceNetwork),
-        secure: secureFor(sourceNetwork),
-        known: !!sourceNetwork.known,
+      const candidate = {
         sourceNetwork,
-        securityType: sourceNetwork.security,
-        passwordRequired: passwordRequiredFor(sourceNetwork),
-        passwordConnectSupported: isPskSecurity(sourceNetwork.security),
-        unsupportedSecurity: unsupportedPasswordSecurityFor(sourceNetwork)
+        signal: signalPercent(sourceNetwork),
+        active: !!sourceNetwork.connected,
+        known: !!sourceNetwork.known
       };
-
       const key = `${ssid}\u0000${sourceNetwork.security}`;
-      const existing = deduped[key];
-      if (!existing || row.signal > existing.signal || (row.active && !existing.active) || (row.known && !existing.known))
-        deduped[key] = row;
+      if (WifiModelPolicy.preferDisplayedCandidate(candidate, winners[key]))
+        winners[key] = candidate;
     }
 
-    const nextNetworks = Object.values(deduped);
-    nextNetworks.sort((left, right) => {
-      if (left.active !== right.active)
-        return left.active ? -1 : 1;
-      if (left.known !== right.known)
-        return left.known ? -1 : 1;
-      if (left.signal !== right.signal)
-        return right.signal - left.signal;
-      const byName = left.ssid.localeCompare(right.ssid);
-      if (byName !== 0)
-        return byName;
-      return String(left.bssid || "").localeCompare(String(right.bssid || ""));
-    });
+    const previousRows = {};
+    for (let index = 0; index < root.networks.length; index += 1) {
+      const row = root.networks[index];
+      previousRows[`${row.ssid}\u0000${row.securityType}`] = row;
+    }
+
+    const nextNetworks = [];
+    const keys = Object.keys(winners);
+    for (let index = 0; index < keys.length; index += 1) {
+      const key = keys[index];
+      const winner = winners[key];
+      const sourceNetwork = winner.sourceNetwork;
+      const ssid = networkName(sourceNetwork);
+      const bssid = "";
+      const security = securityLabel(sourceNetwork);
+      const secure = secureFor(sourceNetwork);
+      const securityType = sourceNetwork.security;
+      const passwordRequired = passwordRequiredFor(sourceNetwork);
+      const passwordConnectSupported = isPskSecurity(securityType);
+      const unsupportedSecurity = unsupportedPasswordSecurityFor(sourceNetwork);
+      const previous = previousRows[key];
+
+      if (previous
+          && previous.active === winner.active
+          && previous.bssid === bssid
+          && previous.ssid === ssid
+          && previous.signal === winner.signal
+          && previous.security === security
+          && previous.secure === secure
+          && previous.known === winner.known
+          && previous.sourceNetwork === sourceNetwork
+          && previous.securityType === securityType
+          && previous.passwordRequired === passwordRequired
+          && previous.passwordConnectSupported === passwordConnectSupported
+          && previous.unsupportedSecurity === unsupportedSecurity) {
+        nextNetworks.push(previous);
+      } else {
+        nextNetworks.push({
+          active: winner.active,
+          bssid,
+          ssid,
+          signal: winner.signal,
+          security,
+          secure,
+          known: winner.known,
+          sourceNetwork,
+          securityType,
+          passwordRequired,
+          passwordConnectSupported,
+          unsupportedSecurity
+        });
+      }
+    }
+
+    nextNetworks.sort(WifiModelPolicy.compareRows);
 
     return nextNetworks;
+  }
+
+  function scheduleRefresh() {
+    if (refreshScheduled)
+      return;
+
+    refreshScheduled = true;
+    Qt.callLater(root.flushScheduledRefresh);
+  }
+
+  function flushScheduledRefresh() {
+    if (!refreshScheduled)
+      return;
+
+    refreshScheduled = false;
+    refresh();
   }
 
   function clearRecoveredError(activeSsid, availableNetworkCount, changing) {
@@ -214,6 +264,7 @@ Item {
   }
 
   function refresh() {
+    refreshScheduled = false;
     const device = wifiDevice();
     currentWifiDevice = device;
     ready = true;
@@ -221,7 +272,8 @@ Item {
     if (!device) {
       connectedSsid = "";
       connectedSignal = 0;
-      networks = [];
+      if (networks.length !== 0)
+        networks = [];
       networkStateChanging = false;
       setLastError(noAdapterError, "adapter", "");
       return;
@@ -233,7 +285,8 @@ Item {
     if (!enabled || !hardwareEnabled) {
       connectedSsid = "";
       connectedSignal = 0;
-      networks = [];
+      if (networks.length !== 0)
+        networks = [];
       networkStateChanging = false;
       return;
     }
@@ -264,7 +317,8 @@ Item {
 
     connectedSsid = activeSsid;
     connectedSignal = activeSignal;
-    networks = nextNetworks;
+    if (!WifiModelPolicy.listsEquivalent(networks, nextNetworks))
+      networks = nextNetworks;
     networkStateChanging = changing;
     clearRecoveredError(activeSsid, nextNetworks.length, changing);
 
@@ -384,9 +438,7 @@ Item {
       operationBusy = false;
       setLastError(`Unable to connect to ${ssid}: ${error}`, "connect", ssid);
     }
-    Qt.callLater(function () {
-      root.refresh();
-    });
+    scheduleRefresh();
   }
 
   function connectionFailureText(reason) {
@@ -429,11 +481,11 @@ Item {
     target: Networking
 
     function onWifiEnabledChanged() {
-      root.refresh();
+      root.scheduleRefresh();
     }
 
     function onWifiHardwareEnabledChanged() {
-      root.refresh();
+      root.scheduleRefresh();
     }
   }
 
@@ -442,15 +494,15 @@ Item {
     ignoreUnknownSignals: true
 
     function onValuesChanged() {
-      Qt.callLater(root.refresh);
+      root.scheduleRefresh();
     }
 
     function onObjectInsertedPost() {
-      Qt.callLater(root.refresh);
+      root.scheduleRefresh();
     }
 
     function onObjectRemovedPost() {
-      Qt.callLater(root.refresh);
+      root.scheduleRefresh();
     }
   }
 
@@ -459,15 +511,15 @@ Item {
     ignoreUnknownSignals: true
 
     function onScannerEnabledChanged() {
-      root.refresh();
+      root.scheduleRefresh();
     }
 
     function onConnectedChanged() {
-      root.refresh();
+      root.scheduleRefresh();
     }
 
     function onStateChanged() {
-      root.refresh();
+      root.scheduleRefresh();
     }
   }
 
@@ -476,15 +528,15 @@ Item {
     ignoreUnknownSignals: true
 
     function onValuesChanged() {
-      Qt.callLater(root.refresh);
+      root.scheduleRefresh();
     }
 
     function onObjectInsertedPost() {
-      Qt.callLater(root.refresh);
+      root.scheduleRefresh();
     }
 
     function onObjectRemovedPost() {
-      Qt.callLater(root.refresh);
+      root.scheduleRefresh();
     }
   }
 
@@ -508,27 +560,27 @@ Item {
         }
 
         function onConnectedChanged() {
-          Qt.callLater(service.refresh);
+          service.scheduleRefresh();
         }
 
         function onKnownChanged() {
-          Qt.callLater(service.refresh);
+          service.scheduleRefresh();
         }
 
         function onStateChanged() {
-          Qt.callLater(service.refresh);
+          service.scheduleRefresh();
         }
 
         function onStateChangingChanged() {
-          Qt.callLater(service.refresh);
+          service.scheduleRefresh();
         }
 
         function onSignalStrengthChanged() {
-          Qt.callLater(service.refresh);
+          service.scheduleRefresh();
         }
 
         function onSecurityChanged() {
-          Qt.callLater(service.refresh);
+          service.scheduleRefresh();
         }
       }
     }

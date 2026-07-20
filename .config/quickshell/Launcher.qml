@@ -100,10 +100,6 @@ Item {
     clampLauncherSelection();
   }
 
-  function refreshLauncherResults() {
-    launcherSearch.refresh();
-  }
-
   function openLauncher(query) {
     launcherOpening();
     pendingLauncherQuery = query === undefined ? "" : String(query);
@@ -121,7 +117,7 @@ Item {
     launcherPage = 0;
     launcherSelectedIndex = 0;
     hideInputPanel();
-    refreshLauncherResults();
+    launcherSearch.scheduleRefresh();
   }
 
   function toggleLauncher() {

@@ -168,7 +168,6 @@ Scope {
       notificationCenter: root.notificationCenter
       sessionActions: root.sessionActions
       persistentState: root.persistentState
-      trayVisible: root.trayState.mode !== "hidden"
       trayExpanded: root.trayState.mode === "expanded"
       trayNeedsAttention: root.trayState.hasAttention
       anchors.top: parent.top

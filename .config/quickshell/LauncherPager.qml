@@ -20,8 +20,6 @@ Item {
   readonly property real tileWidth: Math.floor((pageFrame.width - (columns - 1) * tileSpacing) / columns)
   readonly property int pageSize: columns * rows
   readonly property int pageCount: Math.max(1, Math.ceil(results.length / pageSize))
-  readonly property int currentPageBase: page * pageSize
-  readonly property int currentPageItemCount: Math.max(0, Math.min(pageSize, results.length - currentPageBase))
   readonly property bool hasResults: results.length > 0
 
   signal pageRequested(int page)

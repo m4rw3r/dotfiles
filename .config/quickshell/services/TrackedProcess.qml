@@ -11,7 +11,6 @@ Scope {
   property alias stderr: process.stderr
   property alias stdinEnabled: process.stdinEnabled
   readonly property bool running: process.running
-  readonly property var processId: process.processId
   readonly property bool pending: activeIntent !== null || queuedIntent !== null
 
   signal started(int generation)

@@ -30,7 +30,6 @@ FocusScope {
         readonly property bool critical: !!(entry && entry.urgency === NotificationUrgency.Critical)
         readonly property string primaryActionLabel: notificationCenter ? notificationCenter.primaryActionLabel(entry) : ""
         readonly property bool focusable: notificationCenter ? notificationCenter.entryHasFocusTarget(entry) : false
-        readonly property int timeoutMs: notificationCenter ? notificationCenter.toastTimeoutMs(entry) : 0
         readonly property int remainingMs: notificationCenter ? notificationCenter.toastRemainingMs(entry) : 0
         readonly property bool autoDismiss: !!entry && (Number(entry.toastExpiresAt || 0) > 0 || Number(entry.toastPausedRemainingMs || 0) > 0)
         readonly property bool actionable: focusable || primaryActionLabel !== ""

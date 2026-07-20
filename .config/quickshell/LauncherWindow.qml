@@ -19,7 +19,6 @@ PanelWindow {
   property bool screenHandoffReady: true
   property bool oskFromTouch: false
   property bool refocusSearch: false
-  readonly property string outputName: launcherWindow.controller.launcherPresentationOutput
   readonly property real keyboardInset: {
     if (!oskFromTouch && !oskProcess.running)
       return 0;

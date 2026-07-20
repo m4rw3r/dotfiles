@@ -170,14 +170,6 @@ Item {
         return `${unreadCount} unread`;
     }
 
-    function trackedCountLabel() {
-        if (trackedCount <= 0)
-            return "";
-        if (trackedCount === 1)
-            return "1 item";
-        return `${trackedCount} items`;
-    }
-
     function sourceKey(entry) {
         if (!entry)
             return "notifications";
@@ -274,16 +266,6 @@ Item {
         if (text === "")
             return "Open";
         return text.length > 14 ? "Open" : text;
-    }
-
-    function toastTimeoutMs(entry) {
-        if (!entry)
-            return 0;
-        if (Number(entry.toastPausedRemainingMs || 0) > 0)
-            return Number(entry.toastPausedRemainingMs);
-        if (Number(entry.toastExpiresAt || 0) <= 0)
-            return 0;
-        return Math.max(0, Number(entry.toastExpiresAt) - Date.now());
     }
 
     function toastRemainingMs(entry) {

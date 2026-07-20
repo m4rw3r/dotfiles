@@ -139,13 +139,8 @@ Singleton {
   readonly property int launcherTileIconSm: controlSm
   readonly property int launcherTileIconMd: controlMd
 
-  // Backwards-compatibility aliases while measurements are migrated.
-  readonly property int iconSm: launcherTileIconSm
-  readonly property int iconMd: launcherTileIconMd
-
   readonly property int motionFast: 120
   readonly property int motionBase: 170
-  readonly property int motionSlow: 220
 
   readonly property string fontFamily: "Cantarell"
 

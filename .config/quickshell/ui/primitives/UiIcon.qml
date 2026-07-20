@@ -9,7 +9,6 @@ Item {
   property string name: "chevron-right"
   property color strokeColor: Theme.text
   property color iconColor: strokeColor
-  property real stroke: 1.75
 
   implicitWidth: Theme.iconGlyphSm
   implicitHeight: Theme.iconGlyphSm

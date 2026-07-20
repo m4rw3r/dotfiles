@@ -35,7 +35,6 @@ FocusScope {
   property real pendingAudioVolume: 0
   property real pendingScreenBrightness: 0
   property bool panelOpen: false
-  property bool trayVisible: false
   property bool trayExpanded: false
   property bool trayNeedsAttention: false
   property bool popupDismissInProgress: false
@@ -53,7 +52,6 @@ FocusScope {
   readonly property int notificationCount: notificationCenter ? notificationCenter.trackedCount : 0
   readonly property int unreadNotificationCount: notificationCenter ? notificationCenter.unreadCount : 0
   readonly property bool notificationsCriticalUnread: notificationCenter ? notificationCenter.hasCriticalUnread : false
-  readonly property var latestNotificationEntry: notificationCenter ? notificationCenter.latestEntry : null
   readonly property var footerNotificationEntry: notificationCenter ? notificationCenter.footerEntry : null
   readonly property real notificationViewportMaxHeight: Math.max(Theme.controlMd * 4, Math.min(Theme.controlMd * 8, parent ? parent.height * 0.36 : Theme.controlMd * 6))
   readonly property int bluetoothScanVisibleRowCount: 6
@@ -253,11 +251,6 @@ FocusScope {
     setExpandedSection(section);
   }
 
-  function closeSection(section) {
-    if (expandedSection === section)
-      setExpandedSection("");
-  }
-
   function closeExpandedSectionIfCurrent(section) {
     if (expandedSection === section)
       setExpandedSection("");
@@ -394,17 +387,7 @@ FocusScope {
 
     const rawPercent = Number(battery.percentage || 0);
     const scaledPercent = rawPercent <= 1.5 ? rawPercent * 100 : rawPercent;
-    const percent = `${Math.round(scaledPercent)}%`;
-
-    return percent;
-
-  /*
-    // const state = battery.state;
-    if (state === UPowerDeviceState.FullyCharged) return `${percent} Full`;
-    if (state === UPowerDeviceState.Charging || state === UPowerDeviceState.PendingCharge) return `${percent} Charging`;
-    if (state === UPowerDeviceState.Empty) return `${percent} Empty`;
-    return percent;
-    */
+    return `${Math.round(scaledPercent)}%`;
   }
 
   function batteryIconName() {

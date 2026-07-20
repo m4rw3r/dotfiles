@@ -71,7 +71,6 @@ Ui.UiSurface {
           height: Theme.iconGlyphMd
           name: root.iconName
           strokeColor: root.hasStatus && root.statusActive ? Theme.textOnAccent : Theme.text
-          stroke: 2.1
         }
 
         MouseArea {

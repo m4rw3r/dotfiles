@@ -47,14 +47,6 @@ ShellRoot {
     });
   }
 
-  function dismissControlCenterBackdrop() {
-    const host = controlCenterHost;
-    if (host)
-      host.dismissBackdrop();
-    else
-      closeControlCenter();
-  }
-
   function openGallery() {
     if (shadeOpen)
       closeControlCenter();

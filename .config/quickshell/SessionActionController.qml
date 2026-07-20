@@ -12,33 +12,69 @@ Item {
   readonly property bool busy: busyAction !== ""
   readonly property bool errorVisible: lastError !== ""
   readonly property bool bannerVisible: busy || errorVisible
+  readonly property var actionDescriptors: ({
+    lock: {
+      kind: "action",
+      action: "lock",
+      title: "Lock",
+      icon: "lock",
+      requiresConfirmation: false,
+      failureText: "Unable to start the lock screen."
+    },
+    sleep: {
+      kind: "action",
+      action: "sleep",
+      title: "Suspend",
+      icon: "moon",
+      requiresConfirmation: false,
+      failureText: "Unable to suspend the system."
+    },
+    restart: {
+      kind: "action",
+      action: "restart",
+      title: "Restart",
+      icon: "restart",
+      requiresConfirmation: true,
+      failureText: "Unable to restart the system."
+    },
+    shutdown: {
+      kind: "action",
+      action: "shutdown",
+      title: "Power Off",
+      icon: "power",
+      requiresConfirmation: true,
+      failureText: "Unable to power off the system."
+    },
+    logout: {
+      kind: "action",
+      action: "logout",
+      title: "Log Out",
+      icon: "logout",
+      requiresConfirmation: true,
+      failureText: "Unable to log out of the current session."
+    }
+  })
+  readonly property var powerMenuEntries: [
+    actionDescriptors.lock,
+    actionDescriptors.sleep,
+    actionDescriptors.restart,
+    actionDescriptors.shutdown,
+    { kind: "divider" },
+    actionDescriptors.logout
+  ]
+
+  function actionDescriptor(action) {
+    return actionDescriptors[String(action || "")] || null;
+  }
 
   function actionTitle(action) {
-    if (action === "lock")
-      return "Lock";
-    if (action === "sleep")
-      return "Suspend";
-    if (action === "restart")
-      return "Restart";
-    if (action === "logout")
-      return "Log Out";
-    if (action === "shutdown")
-      return "Power Off";
-    return "Session Action";
+    const descriptor = actionDescriptor(action);
+    return descriptor ? descriptor.title : "Session Action";
   }
 
   function actionIcon(action) {
-    if (action === "lock")
-      return "lock";
-    if (action === "sleep")
-      return "moon";
-    if (action === "restart")
-      return "restart";
-    if (action === "logout")
-      return "logout";
-    if (action === "shutdown")
-      return "power";
-    return "alert-circle";
+    const descriptor = actionDescriptor(action);
+    return descriptor ? descriptor.icon : "alert-circle";
   }
 
   function busyTitle() {
@@ -56,17 +92,8 @@ Item {
   }
 
   function defaultFailureText(action) {
-    if (action === "lock")
-      return "Unable to start the lock screen.";
-    if (action === "sleep")
-      return "Unable to suspend the system.";
-    if (action === "restart")
-      return "Unable to restart the system.";
-    if (action === "logout")
-      return "Unable to log out of the current session.";
-    if (action === "shutdown")
-      return "Unable to power off the system.";
-    return "Unable to complete the requested session action.";
+    const descriptor = actionDescriptor(action);
+    return descriptor ? descriptor.failureText : "Unable to complete the requested session action.";
   }
 
   function lockCommand() {

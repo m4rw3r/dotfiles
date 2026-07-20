@@ -8,10 +8,11 @@ Patterns.HeroSheetPopover {
   id: popover
 
   required property var controller
+  readonly property var sessionActions: controller.sessionActions
 
   visible: controller.powerMenuOpen
-  iconName: controller.powerActionIcon(controller.powerHeroAction())
-  title: controller.powerActionTitle(controller.powerHeroAction())
+  iconName: sessionActions.actionIcon(controller.powerHeroAction())
+  title: sessionActions.actionTitle(controller.powerHeroAction())
   subtitle: controller.powerHeroHint()
 
   Column {
@@ -23,7 +24,7 @@ Patterns.HeroSheetPopover {
       spacing: 2
 
       Repeater {
-        model: popover.visible ? popover.controller.powerMenuEntries : []
+        model: popover.visible ? popover.sessionActions.powerMenuEntries : []
 
         delegate: Item {
           required property var modelData
@@ -43,11 +44,11 @@ Patterns.HeroSheetPopover {
             visible: parent.entry.kind === "action"
             width: parent.width
             title: parent.entry.title || ""
-            actionText: parent.entry.confirm && popover.controller.pendingPowerAction === parent.entry.action ? "Confirm" : ""
-            active: parent.entry.confirm && popover.controller.pendingPowerAction === parent.entry.action
+            actionText: parent.entry.requiresConfirmation && popover.controller.pendingPowerAction === parent.entry.action ? "Confirm" : ""
+            active: parent.entry.requiresConfirmation && popover.controller.pendingPowerAction === parent.entry.action
             enabled: !popover.controller.sessionActionBusy
             onClicked: {
-              if (parent.entry.confirm)
+              if (parent.entry.requiresConfirmation)
                 popover.controller.triggerPowerAction(parent.entry.action);
               else
                 popover.controller.runSessionAction(parent.entry.action);

@@ -97,41 +97,6 @@ FocusScope {
     && lightingService.readyToUnload
     && wifiService.readyToUnload
     && bluetoothService.readyToUnload
-  readonly property var powerMenuEntries: [
-    {
-      kind: "action",
-      title: "Lock",
-      action: "lock",
-      confirm: false
-    },
-    {
-      kind: "action",
-      title: "Suspend",
-      action: "sleep",
-      confirm: false
-    },
-    {
-      kind: "action",
-      title: "Restart",
-      action: "restart",
-      confirm: true
-    },
-    {
-      kind: "action",
-      title: "Power Off",
-      action: "shutdown",
-      confirm: true
-    },
-    {
-      kind: "divider"
-    },
-    {
-      kind: "action",
-      title: "Log Out",
-      action: "logout",
-      confirm: true
-    }
-  ]
   readonly property var profileOptions: [
     {
       title: "Performance",
@@ -399,45 +364,15 @@ FocusScope {
     return "battery";
   }
 
-  function normalizePowerAction(action) {
-    if (action === "sleep")
-      return "suspend";
-    return action;
-  }
-
-  function powerActionTitle(action) {
-    if (action === "lock")
-      return "Lock";
-    if (action === "suspend" || action === "sleep")
-      return "Suspend";
-    if (action === "restart")
-      return "Restart";
-    if (action === "logout")
-      return "Log Out";
-    return "Power Off";
-  }
-
-  function powerActionIcon(action) {
-    if (action === "lock")
-      return "lock";
-    if (action === "suspend" || action === "sleep")
-      return "moon";
-    if (action === "restart")
-      return "restart";
-    if (action === "logout")
-      return "logout";
-    return "power";
-  }
-
   function powerHeroAction() {
     if (sessionActionBusy)
-      return normalizePowerAction(sessionActions.busyAction);
+      return sessionActions.busyAction;
     return pendingPowerAction !== "" ? pendingPowerAction : "shutdown";
   }
 
   function powerHeroHint() {
     if (sessionActionBusy)
-      return `${powerActionTitle(sessionActions.busyAction)} in progress...`;
+      return `${sessionActions.actionTitle(sessionActions.busyAction)} in progress...`;
     if (pendingPowerAction !== "")
       return "Press the highlighted action again to confirm";
     return "";

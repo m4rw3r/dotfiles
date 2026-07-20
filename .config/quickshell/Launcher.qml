@@ -107,6 +107,9 @@ Item {
   }
 
   function closeLauncher() {
+    if (!launcherOpen && pendingOpenRequestId === 0)
+      return;
+
     pendingOpenRequestId = 0;
     focusedOutput.cancel();
     launcherOpen = false;
@@ -117,7 +120,6 @@ Item {
     launcherPage = 0;
     launcherSelectedIndex = 0;
     hideInputPanel();
-    launcherSearch.scheduleRefresh();
   }
 
   function toggleLauncher() {

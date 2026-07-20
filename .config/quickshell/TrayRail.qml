@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Services.SystemTray
 import "theme"
 import "ui/primitives"
+import "DelegateModelPolicy.js" as DelegateModelPolicy
 
 FocusScope {
   id: root
@@ -13,6 +14,7 @@ FocusScope {
   property bool controlCenterOpen: false
   property bool forcedVisible: false
   property bool showPassive: false
+  property bool delegateModelActive: true
   property var panelWindow: null
   property var stateController: null
   readonly property bool expanded: mode === "expanded"
@@ -97,15 +99,10 @@ FocusScope {
     // Keep this binding reactive to status-only changes observed by TrayStateController.
     void revision;
 
-    const items = root.systemTrayValues();
-    const filtered = [];
-    for (let i = 0; i < items.length; i += 1) {
-      const item = items[i];
-      if (item && item.status === status)
-        filtered.push(item);
-    }
+    if (!root.delegateModelActive)
+      return DelegateModelPolicy.trayItemsWithStatus(false, null, status);
 
-    return filtered;
+    return DelegateModelPolicy.trayItemsWithStatus(true, root.systemTrayValues(), status);
   }
 
   Component.onCompleted: triggerIntro()

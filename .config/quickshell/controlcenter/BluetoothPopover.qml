@@ -7,12 +7,16 @@ import "../theme"
 import "../ui/primitives"
 import "../ui/controls" as Controls
 import "../ui/patterns" as Patterns
+import "../DelegateModelPolicy.js" as DelegateModelPolicy
 
 Patterns.HeroSheetPopover {
   id: popover
 
   required property var controller
   required property var bluetoothService
+  readonly property bool delegateModelsActive: visible && !!bluetoothService && bluetoothService.enabled
+  readonly property var connectedDevices: DelegateModelPolicy.bluetoothDevices(delegateModelsActive, bluetoothService.devices, true)
+  readonly property var availableDevices: DelegateModelPolicy.bluetoothDevices(delegateModelsActive, bluetoothService.devices, false)
 
   visible: controller ? controller.expandedSection === "bluetooth" : false
   sectionSpacing: Theme.gapSm
@@ -75,7 +79,7 @@ Patterns.HeroSheetPopover {
         spacing: 4
 
         Repeater {
-          model: popover.bluetoothService.enabled ? popover.bluetoothService.devices : []
+          model: popover.connectedDevices
 
           delegate: Controls.PopoverMenuAction {
             id: connectedDeviceRow
@@ -84,13 +88,12 @@ Patterns.HeroSheetPopover {
             readonly property var device: modelData
             readonly property bool busyState: !!(device && (device.pairing || device.state === BluetoothDeviceState.Connecting))
 
-            visible: !!(device && device.connected)
             width: parent.width
             title: popover.controller.bluetoothDeviceTitle(device)
             subtitle: popover.controller.bluetoothConnectedSubtitle(device)
             actionText: busyState ? "Working" : "Disconnect"
             active: true
-            enabled: visible && !busyState
+            enabled: !busyState
             onClicked: {
               if (busyState)
                 return;
@@ -144,7 +147,7 @@ Patterns.HeroSheetPopover {
             spacing: 4
 
             Repeater {
-              model: popover.bluetoothService.enabled ? popover.bluetoothService.devices : []
+              model: popover.availableDevices
 
               delegate: Controls.PopoverMenuAction {
                 id: otherDeviceRow
@@ -153,12 +156,11 @@ Patterns.HeroSheetPopover {
                 readonly property var device: modelData
                 readonly property bool busyState: !!(device && (device.pairing || device.state === BluetoothDeviceState.Connecting))
 
-                visible: !!(device && !device.connected)
                 width: parent.width
                 title: popover.controller.bluetoothDeviceTitle(device)
                 subtitle: popover.controller.bluetoothAvailableSubtitle(device)
                 actionText: busyState ? "Working" : (device && (device.paired || device.bonded) ? "Connect" : "Pair")
-                enabled: visible && !busyState
+                enabled: !busyState
                 onClicked: {
                   if (busyState)
                     return;

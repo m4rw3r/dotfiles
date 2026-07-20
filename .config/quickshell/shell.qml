@@ -313,6 +313,7 @@ ShellRoot {
       forcedVisible: trayState.peekForced
       stateController: trayState
       controlCenterOpen: false
+      delegateModelActive: trayWindow.visible
       panelWindow: trayWindow
       anchors.top: parent.top
       anchors.right: parent.right

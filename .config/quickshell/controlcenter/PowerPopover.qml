@@ -23,7 +23,7 @@ Patterns.HeroSheetPopover {
       spacing: 2
 
       Repeater {
-        model: popover.controller ? popover.controller.powerMenuEntries : []
+        model: popover.visible && popover.controller ? popover.controller.powerMenuEntries : []
 
         delegate: Item {
           required property var modelData

@@ -1506,7 +1506,7 @@ FocusScope {
       width: profilePopup.popupWidth
 
       Repeater {
-        model: root.profileOptions
+        model: profilePopup.open ? root.profileOptions : []
 
         delegate: Controls.MenuItem {
           required property var modelData
@@ -1549,7 +1549,7 @@ FocusScope {
       visible: lightingService.commandAvailable
 
       Repeater {
-        model: root.lightingOptions
+        model: lightingPopup.open && lightingService.commandAvailable ? root.lightingOptions : []
 
         delegate: Controls.MenuItem {
           required property var modelData

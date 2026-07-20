@@ -147,6 +147,7 @@ Scope {
       forcedVisible: root.trayState.peekForced
       stateController: root.trayState
       controlCenterOpen: true
+      delegateModelActive: root.panelOpen && root.trayState.mode !== "hidden"
       panelWindow: controlCenterWindow
       anchors.top: controlCenter.top
       anchors.right: controlCenter.left

@@ -6,12 +6,14 @@ import "../theme"
 import "../ui/primitives"
 import "../ui/controls" as Controls
 import "../ui/patterns" as Patterns
+import "../DelegateModelPolicy.js" as DelegateModelPolicy
 
 Patterns.HeroSheetPopover {
   id: popover
 
   required property var controller
   required property var wifiService
+  readonly property bool delegateModelsActive: visible && !!wifiService && wifiService.enabled
 
   visible: controller ? controller.expandedSection === "wifi" : false
   iconName: "wifi"
@@ -104,16 +106,15 @@ Patterns.HeroSheetPopover {
           spacing: Theme.nudge
 
           Repeater {
-            model: popover.wifiService && popover.wifiService.enabled ? popover.wifiService.networks.length : 0
+            model: DelegateModelPolicy.valuesWhenActive(popover.delegateModelsActive, popover.wifiService.networks)
 
             delegate: Controls.PopoverMenuAction {
               id: wifiRow
 
-              required property int index
-              readonly property var network: popover.wifiService.networks[index] || null
+              required property var modelData
+              readonly property var network: modelData
 
               width: parent.width
-              visible: !!network
               title: network ? network.ssid : ""
               subtitle: network && popover.controller ? popover.controller.wifiNetworkSubtitle(network) : ""
               actionText: network && !network.active ? "Connect" : ""

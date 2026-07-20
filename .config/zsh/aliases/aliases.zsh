@@ -75,6 +75,10 @@ if command -v prettyping &>/dev/null; then
 	alias ping='prettyping --nolegend'
 fi
 
+if command -v doggo &>/dev/null; then
+	alias dig=doggo
+fi
+
 # Gzip-enabled `curl`
 alias curl="curl -L --compressed"
 # Enhanced WHOIS lookups

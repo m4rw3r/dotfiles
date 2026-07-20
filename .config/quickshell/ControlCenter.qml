@@ -5,6 +5,7 @@ import QtQml
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
+import "NotificationHistoryPolicy.js" as NotificationHistoryPolicy
 import "services" as Services
 import "controlcenter" as ControlCenterParts
 import "theme"
@@ -72,6 +73,7 @@ FocusScope {
   readonly property bool wifiLoading: panelOpen && !wifiService.ready
   readonly property var stateStore: persistentState
   readonly property var expandedNotificationGroups: stateStore.expandedNotificationGroups
+  property var expandedNotificationActions: ({})
   readonly property string powerProfileError: stateStore.powerProfileError
   readonly property string onScreenKeyboardMessage: stateStore.onScreenKeyboardMessage
   readonly property bool onScreenKeyboardFailed: stateStore.onScreenKeyboardFailed
@@ -190,7 +192,7 @@ FocusScope {
   }
   onNotificationsOpenChanged: {
     if (notificationsOpen) {
-      syncExpandedNotificationGroups();
+      syncNotificationDelegateState();
       if (unreadNotificationCount > 0)
         notificationReadTimer.restart();
       else
@@ -200,8 +202,8 @@ FocusScope {
 
     notificationReadTimer.stop();
   }
-  onNotificationCountChanged: syncExpandedNotificationGroups()
-  onNotificationCenterChanged: syncExpandedNotificationGroups()
+  onNotificationCountChanged: syncNotificationDelegateState()
+  onNotificationCenterChanged: syncNotificationDelegateState()
 
   function clamp(value, minValue, maxValue) {
     return Math.max(minValue, Math.min(maxValue, value));
@@ -295,37 +297,33 @@ FocusScope {
     setExpandedSection("notifications");
   }
 
-  function syncExpandedNotificationGroups() {
-    const currentState = expandedNotificationGroups || {};
-    const currentKeys = Object.keys(currentState);
-    if (currentKeys.length === 0)
-      return;
-
+  function syncNotificationDelegateState() {
     const groups = notificationCenter ? notificationCenter.groupedEntries : [];
-    if (!groups || groups.length === 0) {
-      setExpandedNotificationGroups({});
-      return;
-    }
-
-    const validKeys = {};
-    for (let index = 0; index < groups.length; index += 1) {
+    const validGroupKeys = {};
+    const validActionKeys = {};
+    for (let index = 0; groups && index < groups.length; index += 1) {
       const group = groups[index];
-      if (group && group.key !== undefined)
-        validKeys[group.key] = true;
+      if (!group)
+        continue;
+      if (group.key !== undefined)
+        validGroupKeys[group.key] = true;
+
+      const entries = group.entries || [];
+      for (let entryIndex = 0; entryIndex < entries.length; entryIndex += 1) {
+        const entry = entries[entryIndex];
+        const uid = Number(entry ? entry.uid : NaN);
+        if (Number.isFinite(uid) && uid >= 0)
+          validActionKeys[String(uid)] = true;
+      }
     }
 
-    const nextState = {};
-    let changed = false;
-    for (let index = 0; index < currentKeys.length; index += 1) {
-      const key = currentKeys[index];
-      if (validKeys[key])
-        nextState[key] = currentState[key];
-      else
-        changed = true;
-    }
+    const nextGroupState = NotificationHistoryPolicy.pruneBooleanState(expandedNotificationGroups, validGroupKeys);
+    if (!NotificationHistoryPolicy.booleanMapsEqual(expandedNotificationGroups, nextGroupState))
+      setExpandedNotificationGroups(nextGroupState);
 
-    if (changed)
-      setExpandedNotificationGroups(nextState);
+    const nextActionState = NotificationHistoryPolicy.pruneBooleanState(expandedNotificationActions, validActionKeys);
+    if (!NotificationHistoryPolicy.booleanMapsEqual(expandedNotificationActions, nextActionState))
+      expandedNotificationActions = nextActionState;
   }
 
   function isNotificationGroupExpanded(groupKey) {
@@ -345,6 +343,38 @@ FocusScope {
     const nextState = Object.assign({}, expandedNotificationGroups);
     delete nextState[groupKey];
     setExpandedNotificationGroups(nextState);
+  }
+
+  function isNotificationActionExpanded(uid) {
+    const normalizedUid = Number(uid);
+    if (!Number.isFinite(normalizedUid) || normalizedUid < 0)
+      return false;
+    return !!expandedNotificationActions[String(normalizedUid)];
+  }
+
+  function toggleNotificationActionExpanded(uid) {
+    const normalizedUid = Number(uid);
+    if (!Number.isFinite(normalizedUid) || normalizedUid < 0)
+      return;
+
+    const key = String(normalizedUid);
+    const nextState = Object.assign({}, expandedNotificationActions);
+    nextState[key] = !nextState[key];
+    expandedNotificationActions = nextState;
+  }
+
+  function collapseNotificationAction(uid) {
+    const normalizedUid = Number(uid);
+    if (!Number.isFinite(normalizedUid) || normalizedUid < 0)
+      return;
+
+    const key = String(normalizedUid);
+    if (!Object.prototype.hasOwnProperty.call(expandedNotificationActions, key))
+      return;
+
+    const nextState = Object.assign({}, expandedNotificationActions);
+    delete nextState[key];
+    expandedNotificationActions = nextState;
   }
 
   function dismissOverlaySection() {
@@ -844,7 +874,7 @@ FocusScope {
     ignoreUnknownSignals: true
 
     function onRevisionChanged() {
-      root.syncExpandedNotificationGroups();
+      root.syncNotificationDelegateState();
     }
 
     function onUnreadCountChanged() {

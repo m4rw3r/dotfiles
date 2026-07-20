@@ -2,7 +2,9 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
+import QtQml
 import Quickshell.Services.Notifications
+import "../NotificationHistoryPolicy.js" as NotificationHistoryPolicy
 import "../theme"
 import "../ui/primitives"
 import "../ui/controls" as Controls
@@ -13,14 +15,82 @@ Patterns.HeroSheetPopover {
 
   required property var controller
   readonly property var notificationCenter: controller ? controller.notificationCenter : null
+  property var historyGroups: []
+  property real lastStableHistoryContentY: 0
+  property real pendingHistoryContentY: 0
+  property bool historyContentYRestoreScheduled: false
+  property int historyModelGeneration: 0
+  property int pendingHistoryRestoreGeneration: 0
 
   visible: controller ? controller.notificationsOpen : false
   iconName: popover.controller && popover.controller.notificationsCriticalUnread ? "bell-ring" : "bell"
   title: "Notifications"
   subtitle: popover.controller && popover.controller.unreadNotificationCount > 0 && notificationCenter ? notificationCenter.unreadCountLabel() : "You're all caught up."
 
+  onVisibleChanged: {
+    if (visible) {
+      replaceHistoryGroupsPreservingContentY();
+      return;
+    }
+
+    historyModelGeneration += 1;
+    historyContentYRestoreScheduled = false;
+  }
+  onNotificationCenterChanged: {
+    if (visible)
+      replaceHistoryGroupsPreservingContentY();
+  }
+
   function withAlpha(color, alpha) {
     return Qt.rgba(color.r, color.g, color.b, alpha);
+  }
+
+  function replaceHistoryGroupsPreservingContentY() {
+    if (!visible)
+      return;
+
+    if (!historyContentYRestoreScheduled)
+      pendingHistoryContentY = lastStableHistoryContentY;
+
+    historyModelGeneration += 1;
+    pendingHistoryRestoreGeneration = historyModelGeneration;
+    historyContentYRestoreScheduled = true;
+    historyGroups = notificationCenter ? notificationCenter.groupedEntries : [];
+    Qt.callLater(restoreHistoryContentY, pendingHistoryRestoreGeneration, false);
+  }
+
+  function restoreHistoryContentY(generation, retried) {
+    if (generation !== historyModelGeneration
+        || generation !== pendingHistoryRestoreGeneration
+        || !historyContentYRestoreScheduled
+        || !visible)
+      return;
+
+    const contentHeightBeforeLayout = notificationViewport.contentHeight;
+    notificationViewport.forceLayout();
+
+    const postLayoutContentHeight = notificationViewport.contentHeight;
+    const viewHeight = notificationViewport.height;
+    const layoutUnsettled = !Number.isFinite(postLayoutContentHeight)
+      || postLayoutContentHeight < 0
+      || (notificationViewport.count > 0 && postLayoutContentHeight === 0)
+      || viewHeight <= 0
+      || contentHeightBeforeLayout !== postLayoutContentHeight;
+
+    if (layoutUnsettled && !retried) {
+      Qt.callLater(restoreHistoryContentY, generation, true);
+      return;
+    }
+
+    const minimumY = Number.isFinite(notificationViewport.originY) ? notificationViewport.originY : 0;
+    const safeContentHeight = Number.isFinite(postLayoutContentHeight) && postLayoutContentHeight >= 0 ? postLayoutContentHeight : 0;
+    const maximumY = Math.max(minimumY, minimumY + safeContentHeight - viewHeight);
+    const clampedContentY = Math.max(minimumY, Math.min(pendingHistoryContentY, maximumY));
+    notificationViewport.contentY = clampedContentY;
+    lastStableHistoryContentY = clampedContentY;
+
+    if (generation === historyModelGeneration && generation === pendingHistoryRestoreGeneration)
+      historyContentYRestoreScheduled = false;
   }
 
   component NotificationSectionLabel: UiText {
@@ -135,7 +205,7 @@ Patterns.HeroSheetPopover {
     readonly property bool rowClickable: hasFocusTarget || hasPrimaryAction
     property bool dividerVisible: false
     property int frameHorizontalPadding: Theme.gapSm
-    property bool actionsExpanded: false
+    readonly property bool actionsExpanded: !!(popover.controller && entry && popover.controller.isNotificationActionExpanded(entry.uid))
     readonly property real detailInset: showSourceBadge ? Theme.controlSm + Theme.gapSm : 0
 
     width: parent ? parent.width : implicitWidth
@@ -236,6 +306,8 @@ Patterns.HeroSheetPopover {
           variant: "minimal"
           iconName: "x"
           onClicked: {
+            if (popover.controller)
+              popover.controller.collapseNotificationAction(card.entry.uid);
             if (popover.notificationCenter)
               popover.notificationCenter.forgetEntry(card.entry);
           }
@@ -294,7 +366,8 @@ Patterns.HeroSheetPopover {
               active: modelData.primary
               text: modelData.text
               onClicked: {
-                card.actionsExpanded = false;
+                if (popover.controller)
+                  popover.controller.collapseNotificationAction(card.entry.uid);
                 if (popover.notificationCenter)
                   popover.notificationCenter.invokeAction(card.entry, modelData.index);
               }
@@ -306,7 +379,10 @@ Patterns.HeroSheetPopover {
             width: actionColumn.width
             compact: true
             text: card.actionsExpanded ? "Less" : `More (${card.overflowActions.length})`
-            onClicked: card.actionsExpanded = !card.actionsExpanded
+            onClicked: {
+              if (popover.controller)
+                popover.controller.toggleNotificationActionExpanded(card.entry.uid);
+            }
           }
 
           Repeater {
@@ -319,7 +395,8 @@ Patterns.HeroSheetPopover {
               compact: true
               text: modelData.text
               onClicked: {
-                card.actionsExpanded = false;
+                if (popover.controller)
+                  popover.controller.collapseNotificationAction(card.entry.uid);
                 if (popover.notificationCenter)
                   popover.notificationCenter.invokeAction(card.entry, modelData.index);
               }
@@ -509,6 +586,34 @@ Patterns.HeroSheetPopover {
     }
   }
 
+  Component {
+    id: singleNotificationBranchComponent
+
+    NotificationInboxCard {
+      property var sourceGroup: null
+      entry: sourceGroup ? sourceGroup.latestEntry : null
+    }
+  }
+
+  Component {
+    id: groupedNotificationBranchComponent
+
+    NotificationGroupSection {
+      property var sourceGroup: null
+      group: sourceGroup || null
+    }
+  }
+
+  Connections {
+    target: popover.notificationCenter
+    ignoreUnknownSignals: true
+
+    function onRevisionChanged() {
+      if (popover.visible)
+        popover.replaceHistoryGroupsPreservingContentY();
+    }
+  }
+
   Column {
     id: notificationListColumn
 
@@ -517,8 +622,8 @@ Patterns.HeroSheetPopover {
 
     readonly property real scrollIndicatorHeight: Theme.controlSm
     readonly property bool notificationListOverflowing: notificationViewport.contentHeight > notificationViewport.height + 1
-    readonly property bool notificationListHasMoreAbove: notificationListOverflowing && notificationViewport.contentY > 1
-    readonly property bool notificationListHasMoreBelow: notificationListOverflowing && notificationViewport.contentY + notificationViewport.height < notificationViewport.contentHeight - 1
+    readonly property bool notificationListHasMoreAbove: notificationListOverflowing && notificationViewport.contentY > notificationViewport.originY + 1
+    readonly property bool notificationListHasMoreBelow: notificationListOverflowing && notificationViewport.contentY + notificationViewport.height < notificationViewport.originY + notificationViewport.contentHeight - 1
 
     NotificationSectionLabel {
       visible: popover.controller && popover.controller.notificationCount > 0
@@ -528,83 +633,73 @@ Patterns.HeroSheetPopover {
 
     Item {
       width: parent.width
-      height: Math.min(notificationContentColumn.implicitHeight, popover.controller ? popover.controller.notificationViewportMaxHeight : Theme.controlMd * 6)
+      height: notificationViewport.height
 
-      Flickable {
+      ListView {
         id: notificationViewport
 
-        anchors.fill: parent
+        width: parent.width
+        height: count === 0
+          ? emptyNotificationsState.implicitHeight
+          : Math.min(popover.controller ? popover.controller.notificationViewportMaxHeight : Theme.controlMd * 6, Math.max(Theme.controlSm, contentHeight))
         clip: true
-        contentWidth: width
-        contentHeight: notificationContentColumn.implicitHeight
+        model: popover.visible ? popover.historyGroups : []
+        spacing: Theme.gapXs
+        reuseItems: false
+        cacheBuffer: height
         boundsBehavior: Flickable.StopAtBounds
+
+        onContentYChanged: {
+          if (popover.visible && !popover.historyContentYRestoreScheduled && Number.isFinite(contentY))
+            popover.lastStableHistoryContentY = contentY;
+        }
 
         ScrollBar.vertical: ScrollBar {
           policy: ScrollBar.AsNeeded
         }
 
-        Column {
-          id: notificationContentColumn
+        delegate: Loader {
+          id: historyBranchLoader
 
-          width: notificationViewport.width
-          spacing: Theme.gapXs
+          required property var modelData
 
-          Item {
-            width: parent.width
-            height: emptyNotificationsState.visible ? emptyNotificationsState.implicitHeight : 0
-            visible: !popover.controller || popover.controller.notificationCount === 0
+          width: ListView.view.width
+          height: item ? (item as Item).implicitHeight : 0
+          sourceComponent: NotificationHistoryPolicy.branchKind(modelData) === "single"
+            ? singleNotificationBranchComponent
+            : groupedNotificationBranchComponent
 
-            Column {
-              id: emptyNotificationsState
-
-              width: parent.width
-              spacing: Theme.gapXs
-
-              UiText {
-                width: parent.width
-                text: "No notifications"
-                size: "sm"
-                font.weight: Font.DemiBold
-                horizontalAlignment: Text.AlignHCenter
-              }
-
-              UiText {
-                width: parent.width
-                text: "New messages will show up here."
-                size: "xs"
-                tone: "subtle"
-                wrapMode: Text.WordWrap
-                horizontalAlignment: Text.AlignHCenter
-              }
-            }
+          Binding {
+            target: historyBranchLoader.item
+            property: "sourceGroup"
+            value: historyBranchLoader.modelData
+            when: historyBranchLoader.item !== null
           }
+        }
+      }
 
-          Repeater {
-            model: popover.visible && popover.notificationCenter ? popover.notificationCenter.groupedEntries : []
+      Column {
+        id: emptyNotificationsState
 
-            delegate: Item {
-              required property var modelData
+        visible: notificationViewport.count === 0
+        width: parent.width
+        spacing: Theme.gapXs
 
-              width: notificationContentColumn.width
-              height: modelData && modelData.entryCount === 1 ? singleNotificationCard.implicitHeight : groupedNotificationSection.implicitHeight
+        UiText {
+          width: parent.width
+          text: "No notifications"
+          size: "sm"
+          font.weight: Font.DemiBold
+          horizontalAlignment: Text.AlignHCenter
+        }
 
-              NotificationInboxCard {
-                id: singleNotificationCard
-
-                visible: !!parent.modelData && parent.modelData.entryCount === 1
-                width: parent.width
-                entry: parent.modelData ? parent.modelData.latestEntry : null
-              }
-
-              NotificationGroupSection {
-                id: groupedNotificationSection
-
-                visible: !!parent.modelData && parent.modelData.entryCount > 1
-                width: parent.width
-                group: parent.modelData
-              }
-            }
-          }
+        UiText {
+          width: parent.width
+          text: "New messages will show up here."
+          size: "xs"
+          tone: "subtle"
+          wrapMode: Text.WordWrap
+          horizontalAlignment: Text.AlignHCenter
         }
       }
 

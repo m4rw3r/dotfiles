@@ -23,6 +23,7 @@ Text {
   property int tone: UiText.Tone.Primary
   property int size: UiText.Size.Medium
 
+  textFormat: Text.PlainText
   color: {
     if (tone === UiText.Tone.Muted) return Theme.textMuted;
     if (tone === UiText.Tone.Subtle) return Theme.textSubtle;

@@ -35,12 +35,14 @@ TestCase {
       Ui.UiSurface { id: surface }
       property int textTone: text.tone
       property int textSize: text.size
+      property int textFormat: text.textFormat
       property int surfaceTone: surface.tone
     `, "import qs.ui.primitives as Ui");
     if (!object) return;
     verify(object.primary !== object.muted);
     compare(object.textTone, object.primary);
     compare(object.textSize, object.medium);
+    compare(object.textFormat, Text.PlainText);
     compare(object.surfaceTone, object.panel);
   }
 

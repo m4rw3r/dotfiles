@@ -1,0 +1,118 @@
+#!/usr/bin/env zsh
+set -eu
+
+root="${0:A:h:h}"
+quickshell_bin="${QUICKSHELL:-qs}"
+qmllint_bin="${QMLLINT:-qmllint}"
+qmltestrunner_bin="${QMLTESTRUNNER:-qmltestrunner}"
+
+require_command() {
+  if command -v -- "$1" >/dev/null 2>&1; then
+    return
+  fi
+
+  print -u2 -r -- "check: required command not found: $1"
+  exit 127
+}
+
+for command_name in "$quickshell_bin" "$qmllint_bin" "$qmltestrunner_bin"; do
+  require_command "$command_name"
+done
+
+qml_files=("$root"/**/*.qml(N.))
+if (( ${#qml_files[@]} == 0 )); then
+  print -u2 -r -- "check: no QML files found under $root"
+  exit 1
+fi
+
+print -r -- "check: toolchain"
+"$quickshell_bin" --version
+"$qmllint_bin" --version
+
+print -r -- "check: linting ${#qml_files[@]} QML files"
+if "$qmllint_bin" --ignore-settings -W 0 -I "$root" "${qml_files[@]}"; then
+  print -r -- "check: lint PASS"
+else
+  lint_status=$?
+  print -u2 -r -- "check: lint FAIL"
+  exit "$lint_status"
+fi
+
+allowed_skips=(
+  "TrackedProcess::test_runningChildSettlesBeforeReplacement()"
+  "TrackedProcess::test_sameTurnFailedStartCompletesOnce()"
+  "TrackedProcess::test_sameTurnReplacementRunsOnlyLatest()"
+  "VolumeOverlay::test_presentationOutlivesFade()"
+  "VolumeOverlay::test_reactivationKeepsPresentationMapped()"
+)
+
+is_allowed_skip() {
+  local observed="$1"
+  local allowed
+
+  for allowed in "${allowed_skips[@]}"; do
+    if [[ "$observed" == "$allowed" ]]; then
+      return 0
+    fi
+  done
+
+  return 1
+}
+
+print -r -- "check: running QML tests"
+set +e
+test_output="$(
+  QT_QPA_PLATFORM=offscreen "$qmltestrunner_bin" \
+    -input "$root/tests" \
+    -import "$root" \
+    -o -,txt 2>&1
+)"
+test_status=$?
+set -e
+print -r -- "$test_output"
+
+if (( test_status != 0 )); then
+  print -u2 -r -- "check: tests FAIL"
+  exit "$test_status"
+fi
+
+skip_count=0
+totals_line=""
+unexpected_skips=()
+for line in ${(f)test_output}; do
+  if [[ "$line" == Totals:* ]]; then
+    totals_line="$line"
+    continue
+  fi
+
+  if [[ "$line" != "SKIP   : "* ]]; then
+    continue
+  fi
+
+  (( skip_count += 1 ))
+  skip_identity="${line#SKIP   : }"
+  skip_identity="${skip_identity%% *}"
+  skip_identity="${skip_identity#*::}"
+
+  if ! is_allowed_skip "$skip_identity" \
+      || [[ "$line" != *"Quickshell QML plugins are unavailable to qmltestrunner:"* ]]; then
+    unexpected_skips+=("$line")
+  fi
+done
+
+if [[ -z "$totals_line" || "$totals_line" != *", 0 failed, "* \
+    || "$totals_line" != *", 0 blacklisted,"* ]]; then
+  print -u2 -r -- "check: missing or unsuccessful test summary"
+  exit 1
+fi
+
+if (( ${#unexpected_skips[@]} != 0 )); then
+  print -u2 -r -- "check: unexpected test skips:"
+  for line in "${unexpected_skips[@]}"; do
+    print -u2 -r -- "  $line"
+  done
+  exit 1
+fi
+
+print -r -- "check: tests PASS ($skip_count allowed skips)"
+print -r -- "check: PASS"

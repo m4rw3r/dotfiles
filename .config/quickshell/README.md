@@ -1,6 +1,6 @@
 # Quickshell Config
 
-Quickshell desktop shell with launcher, control-center, notification, tray, volume, session-action, and widget-gallery surfaces.
+Quickshell desktop shell with launcher, control-center, notification, tray, volume, and session-action surfaces, plus a standalone widget gallery.
 
 ## What it does
 
@@ -9,13 +9,14 @@ Quickshell desktop shell with launcher, control-center, notification, tray, volu
 - Theme-aware control panel with runtime theme switching
 - Hidden-on-demand system tray rail with attention peek + control-center companion mode
 - Notification toasts and grouped history with replacement updates, actions, and bounded content images
-- Widget gallery overlay for previewing reusable controls and patterns
+- Standalone widget gallery for previewing reusable controls and patterns
 - Shared styling primitives for consistent surfaces and text
 - IPC handlers so keybinds/scripts can open, close, or toggle UI pieces
 
 ## Files
 
 - `shell.qml` - Main shell definition (UI windows + IPC wiring)
+- `gallery.qml` - Standalone widget-gallery entry point
 - `Launcher.qml` - Launcher logic and UI
 - `ControlCenter.qml` - Shade/control panel content
 - `ControlCenterHost.qml` - Demand-loaded owner for the control-center windows, companion tray, and panel graph
@@ -63,22 +64,15 @@ Quickshell desktop shell with launcher, control-center, notification, tray, volu
 - `set(name)`
 - `toggle()`
 
-`gallery`
-- `toggle()`
-- `open()`
-- `close()`
-
 ## Previewing the gallery
 
-From a shell, you can open or toggle the gallery directly:
+The gallery runs as a separate Quickshell instance and exits when Escape or the backdrop is pressed:
 
 ```bash
-qs ipc call gallery open
-qs ipc call gallery toggle
-qs ipc call gallery close
+qs -n -d -p "$HOME/.config/quickshell/gallery.qml"
 ```
 
-The gallery opens as its own overlay and automatically closes the launcher or shade if either is visible.
+`-n` prevents duplicate gallery instances and `-d` detaches it from the invoking shell. The explicit path is required because the root `shell.qml` registers this directory as Quickshell's default configuration, so named subdirectories are not discovered.
 
 ## Tray behavior
 
@@ -131,7 +125,7 @@ Add a bind like this to `~/.config/niri/config.kdl`:
 
 ```kdl
 binds {
-    Mod+Shift+G { spawn "qs" "ipc" "call" "gallery" "toggle"; }
+    Mod+Shift+G { spawn "qs" "-n" "-d" "-p" "/home/m4rw3r/.config/quickshell/gallery.qml"; }
 }
 ```
 
@@ -150,6 +144,16 @@ niri msg action reload-config
 - Menu and menu-item examples for popovers and selection lists
 - Quick-tile patterns that mirror the control center split-action layout
 
+## Validation
+
+Run the complete QML lint and test suite with:
+
+```bash
+./scripts/check
+```
+
+The script resolves the configuration root from its own path, so it can be invoked from any working directory. It rejects lint warnings, test failures, blacklisted tests, and skips other than the known cases caused by Gentoo's statically embedded Quickshell QML plugin.
+
 ## Status
 
-Launcher, control panel, and widget gallery are functional. Theme state persists across Quickshell reloads and can be changed from IPC, the control panel, or the gallery.
+Launcher, control panel, and standalone widget gallery are functional. The main shell's theme state persists across reloads and can be changed from IPC or the control panel; the gallery can switch its own preview theme.

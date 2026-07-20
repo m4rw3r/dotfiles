@@ -76,7 +76,7 @@ Item {
     orientation: ListView.Horizontal
     model: root.pageCount
     currentIndex: -1
-    cacheBuffer: width
+    cacheBuffer: Math.max(0, width)
     reuseItems: true
     interactive: false
     boundsBehavior: Flickable.StopAtBounds

@@ -68,7 +68,6 @@ Item {
     }
 
     Ui.UiText {
-      id: valueLabel
 
       anchors.centerIn: parent
       text: root.valueText

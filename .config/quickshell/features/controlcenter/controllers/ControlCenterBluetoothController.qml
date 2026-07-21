@@ -6,7 +6,6 @@ import Quickshell.Bluetooth
 import qs.features.controlcenter.services as Services
 
 Scope {
-  id: root
 
   required property Services.BluetoothService service
   readonly property bool adapterAvailable: !!service.adapter

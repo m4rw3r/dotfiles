@@ -48,7 +48,6 @@ Ui.UiSurface {
       spacing: Theme.gapXs
 
       Rectangle {
-        id: heroBadge
 
         width: Theme.controlMd
         height: Theme.controlMd

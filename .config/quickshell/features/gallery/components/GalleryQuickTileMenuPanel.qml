@@ -24,7 +24,6 @@ Controls.PopoverSurface {
     spacing: Theme.gapSm
 
     Row {
-      id: headerRow
 
       width: parent.width
       spacing: Theme.gapXs

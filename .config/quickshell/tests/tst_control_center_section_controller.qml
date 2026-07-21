@@ -3,7 +3,6 @@ import QtTest
 import "../features/controlcenter/controllers" as Controllers
 
 TestCase {
-  id: testCase
   name: "ControlCenterSectionController"
 
   readonly property int none: Controllers.ControlCenterSectionController.Section.None

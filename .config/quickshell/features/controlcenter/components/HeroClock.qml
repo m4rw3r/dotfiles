@@ -46,7 +46,6 @@ Item {
   }
 
   Ui.UiText {
-    id: dateLabel
 
     anchors.right: parent.right
     anchors.rightMargin: root.horizontalInset

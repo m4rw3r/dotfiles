@@ -3,7 +3,6 @@ import QtTest
 import "../features/launcher" as LauncherFeature
 
 TestCase {
-  id: testCase
   name: "LauncherPagingController"
 
   LauncherFeature.LauncherPagingController {

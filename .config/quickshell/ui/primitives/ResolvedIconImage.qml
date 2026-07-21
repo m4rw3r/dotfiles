@@ -3,7 +3,6 @@ import Quickshell.Widgets
 import qs.icons as Icons
 
 IconImage {
-  id: root
 
   property string icon: ""
   property string desktopEntry: ""

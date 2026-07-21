@@ -4,7 +4,6 @@ import QtQuick
 import "policies/TrayStatePolicy.js" as TrayStatePolicy
 
 Item {
-  id: root
 
   enum Mode {
     Hidden,

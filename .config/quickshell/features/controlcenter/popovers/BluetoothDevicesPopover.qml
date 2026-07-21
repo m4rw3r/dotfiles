@@ -82,7 +82,6 @@ Components.ControlCenterPopover {
     }
 
     Column {
-      id: availableSection
       width: parent.width
       spacing: 4
       visible: popover.controller.enabled && popover.controller.availableCount > 0

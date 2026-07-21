@@ -41,7 +41,6 @@ FocusScope {
   Keys.onEscapePressed: root.closeRequested()
 
   UiSurface {
-    id: panel
 
     width: parent ? Math.max(360, Math.min(parent.width - 48, 1040)) : implicitWidth
     height: parent ? Math.max(420, Math.min(parent.height - 48, 780)) : implicitHeight
@@ -152,7 +151,6 @@ FocusScope {
             description: "Theme tones, iconography, and typography primitives that the rest of the widget library builds on."
 
             Flow {
-              id: toneFlow
 
               width: parent.width
               spacing: Theme.gapXs
@@ -600,7 +598,6 @@ FocusScope {
                   spacing: 0
 
                   Patterns.QuickToggleMenuTile {
-                    id: menuPreviewTile
 
                     visible: !menuPreviewPanel.visible
                     width: parent.width

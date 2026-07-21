@@ -307,7 +307,6 @@ Item {
           spacing: Theme.gapXs
 
           Row {
-            id: selectorRow
             width: parent.width
             spacing: 8
 

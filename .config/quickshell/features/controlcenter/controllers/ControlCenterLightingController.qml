@@ -4,7 +4,6 @@ import QtQuick
 import qs.features.controlcenter.services as Services
 
 Item {
-  id: root
 
   required property Services.LightingService service
   readonly property bool commandAvailable: service.commandAvailable

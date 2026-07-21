@@ -72,10 +72,6 @@ Item {
     }
   }
 
-  function actionDescriptor(action: string): var {
-    return descriptor(action);
-  }
-
   function actionTitle(action: string): string {
     const value = descriptor(action);
     return value ? value.title : "Session Action";

@@ -2,7 +2,6 @@ import QtQuick
 import qs.theme
 
 Text {
-  id: root
 
   enum Tone {
     Primary,

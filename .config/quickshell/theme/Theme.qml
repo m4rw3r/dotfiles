@@ -4,7 +4,6 @@ import QtQuick
 import Quickshell
 
 Singleton {
-  id: root
 
   readonly property var palettes: ({
       graphite: {

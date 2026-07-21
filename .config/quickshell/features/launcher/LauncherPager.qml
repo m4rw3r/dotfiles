@@ -233,7 +233,6 @@ Item {
   }
 
   Item {
-    id: prevPageButton
     width: 64
     height: root.tileHeight
     x: pageFrame.x - width - 6
@@ -258,7 +257,6 @@ Item {
   }
 
   Item {
-    id: nextPageButton
     width: 64
     height: root.tileHeight
     x: pageFrame.x + pageFrame.width + 6

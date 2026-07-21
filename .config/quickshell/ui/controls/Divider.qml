@@ -2,7 +2,6 @@ import QtQuick
 import qs.theme
 
 Rectangle {
-  id: root
 
   property int horizontalInset: 18
 

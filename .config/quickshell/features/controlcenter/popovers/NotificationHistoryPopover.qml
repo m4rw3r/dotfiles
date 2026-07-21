@@ -414,7 +414,6 @@ Components.ControlCenterPopover {
     spacing: Theme.gapXs
 
     NotificationRowFrame {
-      id: groupHeader
 
       width: parent.width
       critical: !!(groupSection.group && groupSection.group.criticalUnreadCount > 0)
@@ -742,7 +741,6 @@ Components.ControlCenterPopover {
         }
 
         UiIcon {
-          id: notificationMoreIndicator
 
           anchors.horizontalCenter: parent.horizontalCenter
           anchors.bottom: parent.bottom

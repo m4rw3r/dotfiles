@@ -45,7 +45,6 @@ Item {
     spacing: Theme.nudge
 
     Item {
-      id: notificationSourceRow
       width: parent.width
       height: sourceLabel.implicitHeight
       z: 2
@@ -85,7 +84,6 @@ Item {
     }
 
     Item {
-      id: notificationSummaryRow
       width: parent.width
       height: summaryLabel.implicitHeight
       z: 1

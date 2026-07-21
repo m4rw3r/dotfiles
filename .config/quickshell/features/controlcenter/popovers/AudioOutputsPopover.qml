@@ -40,7 +40,6 @@ Components.ControlCenterPopover {
         model: popover.visible ? popover.controller.outputNodes : []
 
         delegate: Controls.PopoverMenuAction {
-          id: outputRow
           required property var modelData
           readonly property var outputNode: modelData
           width: parent.width

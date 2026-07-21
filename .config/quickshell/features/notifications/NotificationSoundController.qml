@@ -4,7 +4,6 @@ import QtQuick
 import qs.core.processes as CoreProcesses
 
 Item {
-  id: root
 
   required property string soundPath
 

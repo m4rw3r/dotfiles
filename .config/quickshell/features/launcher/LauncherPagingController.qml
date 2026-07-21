@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 Item {
-  id: root
 
   property var results: []
   property int columns: 4

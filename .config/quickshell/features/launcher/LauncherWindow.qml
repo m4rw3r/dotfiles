@@ -315,7 +315,6 @@ PanelWindow {
         height: Theme.controlMd + Theme.gapLg - Theme.nudge
 
         UiSurface {
-          id: searchBar
           width: Math.max(0, launcherPager.tileWidth * 2 + launcherPager.tileSpacing)
           height: parent.height
           anchors.horizontalCenter: parent.horizontalCenter
@@ -396,7 +395,6 @@ PanelWindow {
           }
 
           Item {
-            id: clearButton
             width: Theme.controlSm
             height: Theme.controlSm
             anchors.right: parent.right

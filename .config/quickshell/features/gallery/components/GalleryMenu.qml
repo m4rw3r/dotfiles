@@ -3,7 +3,6 @@ import qs.theme
 import qs.ui.primitives as Ui
 
 Ui.UiSurface {
-  id: root
 
   default property alias content: listColumn.data
 

@@ -141,6 +141,8 @@ FocusScope {
     }
   }
 
+  Controllers.ControlCenterBatteryController { id: batteryController }
+
   Controllers.ControlCenterAudioController {
     id: audio
     sink: root.audioSink
@@ -204,6 +206,7 @@ FocusScope {
     id: panel
     popupHost: root.popupHost
     sections: sections
+    battery: batteryController
     audio: audio
     brightness: brightness
     lighting: lighting

@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell.Services.UPower
 import qs.features.controlcenter.components as Components
 import qs.features.controlcenter.controllers as Controllers
 import qs.features.controlcenter.popovers as Popovers
@@ -15,6 +14,7 @@ Item {
 
   required property Item popupHost
   required property Controllers.ControlCenterSectionController sections
+  required property Controllers.ControlCenterBatteryController battery
   required property Controllers.ControlCenterAudioController audio
   required property Controllers.ControlCenterBrightnessController brightness
   required property Controllers.ControlCenterLightingController lighting
@@ -30,8 +30,6 @@ Item {
 
   signal trayToggleRequested()
 
-  readonly property var battery: UPower.displayDevice
-  readonly property bool batteryAvailable: battery && battery.isPresent && battery.isLaptopBattery
   readonly property int powerSection: Controllers.ControlCenterSectionController.Section.Power
   readonly property int outputsSection: Controllers.ControlCenterSectionController.Section.AudioOutputs
   readonly property int wifiSection: Controllers.ControlCenterSectionController.Section.Wifi
@@ -42,20 +40,6 @@ Item {
 
   implicitWidth: 344
   implicitHeight: panel.implicitHeight
-
-  function batterySummary(): string {
-    if (!batteryAvailable)
-      return "N/A";
-    const raw = Number(battery.percentage || 0);
-    return `${Math.round(raw <= 1.5 ? raw * 100 : raw)}%`;
-  }
-
-  function batteryIconName(): string {
-    if (!batteryAvailable)
-      return "battery";
-    return battery.state === UPowerDeviceState.Charging || battery.state === UPowerDeviceState.PendingCharge
-      ? "battery-charging" : "battery";
-  }
 
   Ui.UiSurface {
     id: panel
@@ -88,10 +72,10 @@ Item {
 
         Controls.StatusChip {
           id: batteryChip
-          visible: root.batteryAvailable
+          visible: root.battery.available
           anchors.verticalCenter: parent.verticalCenter
-          iconName: root.batteryIconName()
-          text: root.batterySummary()
+          iconName: root.battery.iconName
+          text: root.battery.summary
         }
 
         Item {

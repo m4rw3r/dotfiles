@@ -30,6 +30,7 @@ Someone can see the result by opening the control center, launcher, tray, volume
 - [ ] Run all static, focused, full-suite, IPC, surface, persistence, and journal validation without restarting Quickshell. Static lint, residual ledgers, focused tests, and two aggregate runs pass; IPC, Niri surfaces, resident probes, theme persistence, and journal checks are blocked because the execution sandbox has no live user session.
 - [ ] Ask the user to perform the manual validation checklist and record their result.
 - [x] (2026-07-20T20:15:00Z) Updated this plan's living sections and `execplans/README.md` to Code complete with static evidence and explicit live-session/manual blockers.
+- [x] (2026-07-21T09:29:44Z) Corrected the post-cut battery boundary by moving UPower parsing from `ControlCenterPanel.qml` into a dedicated typed controller; 104-file lint and the aggregate suite pass, and the running service accepted the reload without new QML diagnostics.
 
 ## Surprises & Discoveries
 
@@ -56,6 +57,9 @@ Someone can see the result by opening the control center, launcher, tray, volume
 
 - Observation: the runbook's literal Zsh wrapper cannot assign to `status`, because `status` is a read-only special parameter in the installed Zsh; additionally, Qt 6.11.1 emits its permitted `QML_IMPORT_PATH` banner once per linted file rather than once per invocation.
   Evidence: the first wrapper probe failed at `status=$?` with `read-only variable: status`; after renaming the local to `child_status`, the wrapper propagated child failures correctly. The final 103-file lint emitted 103 informational banners and zero diagnostics. `scripts/check` filters only that exact banner text and rejects every other line.
+
+- Observation: Quickshell exposes the UPower display-device percentage as a normalized fraction rather than the DBus service's zero-to-one-hundred value.
+  Evidence: the installed `UPowerDevice` QML type declares `percentage` as a `double`, and Quickshell's `PowerPercentage` DBus transform multiplies the wire value by `0.01`. `ControlCenterBatteryController.qml` therefore clamps the value to zero through one before formatting it as an integer percentage.
 
 ## Decision Log
 
@@ -151,6 +155,10 @@ Someone can see the result by opening the control center, launcher, tray, volume
   Rationale: `status` is a read-only Zsh special parameter, so the literal implementation cannot execute or propagate a child result. The renamed local is the minimal behavior-preserving correction.
   Date/Author: 2026-07-20 / Pi
 
+- Decision: project UPower display-device state through a dedicated passive `ControlCenterBatteryController` before it reaches `ControlCenterPanel`.
+  Rationale: the panel must own presentation rather than parse a global system service. Battery status is independent from power-profile selection, while its read-only bindings have no commands, timers, or unload state that would justify a separate service/controller pair.
+  Date/Author: 2026-07-21 / User and OpenCode
+
 ## Outcomes & Retrospective
 
 The source hard cut is code complete. Production now consists of the root composition entrypoints, shared `core/`, `theme/`, `icons/`, and enum-backed `ui/`, plus feature-owned graphs under `features/controlcenter`, `gallery`, `launcher`, `notifications`, `session`, `tray`, and `volume`. Every required target exists; every obsolete production path and source `qmldir` is gone; root `shell.qml` contains no `PanelWindow`; and finite versus interactive process ownership matches the plan.
@@ -158,6 +166,8 @@ The source hard cut is code complete. Production now consists of the root compos
 Static acceptance in this sandbox is clean: the generated-module wrapper linted 103 production/test QML files with zero diagnostics, every plugin-independent focused case passed without skips, and two aggregate runs each reported 89 passed, 0 failed, 14 explicit static-plugin skips, and 0 blacklisted. `scripts/check` also passes. The extra skips are the four required `TrackedCommand` cases and five required enum cases; the original three `TrackedProcess` and two volume cases remain for the same embedded-plugin limitation.
 
 The implementation remains **Code complete**, not Implemented. The sandbox cannot reach the already-running shell, Niri socket, user journal, or bare Git work tree, so it cannot honestly supply live-reload/IPC, normalized surface, resident snapshot/enum/command, theme-restoration, journal, Git-integrity, or manual evidence. Those checks and the user's manual report remain open. The only interface-level runbook deviation is the required `status` → `child_status` Zsh-local rename documented above; no compatibility adapter was added.
+
+A post-cut boundary review found that `ControlCenterPanel.qml` still parsed `UPower.displayDevice` directly. The follow-up adds `ControlCenterBatteryController.qml`, passes that typed controller through the facade, and leaves the panel dependent only on derived availability, percentage, charging, summary, and icon values. The 104-file lint passes, the aggregate suite remains 89 passed, 0 failed, and 14 expected plugin skips, and the already-running service loaded the change without a new QML diagnostic.
 
 ## Context and Orientation
 
@@ -221,6 +231,7 @@ At completion, production source is organized as follows. Files marked “new”
         ControlCenterBackdropSurface.qml       # new
         controllers/
           ControlCenterSectionController.qml   # new
+          ControlCenterBatteryController.qml   # new
           ControlCenterAudioController.qml     # new
           ControlCenterBrightnessController.qml # new
           ControlCenterLightingController.qml  # new
@@ -784,6 +795,7 @@ Each controller exposes only values and actions needed by its panel tile or popo
 
     required property Item popupHost
     required property Controllers.ControlCenterSectionController sections
+    required property Controllers.ControlCenterBatteryController battery
     required property Controllers.ControlCenterAudioController audio
     required property Controllers.ControlCenterBrightnessController brightness
     required property Controllers.ControlCenterLightingController lighting
@@ -1663,7 +1675,7 @@ Work from `/home/m4rw3r/.config/quickshell`.
 
 Static acceptance requires every production and test QML file to pass `scripts/with-qml-modules qmllint -E` without unknown type, missing property, import, enum, or binding-scope errors. Qt 6.11.1's single informational `QML_IMPORT_PATH` banner is permitted; every other lint diagnostic is not. Generated temporary manifests are validation artifacts only; no source `qmldir` may remain. The positive target ledger and negative obsolete-path ledger in Step 16 must both pass. Every quoted production import must be a relative `.js` import with an uppercase alias; all QML directories use `qs.*`. Root `shell.qml` must own composition and IPC coordination but no `PanelWindow` declaration.
 
-Architecture acceptance requires all target files in `Target Tree`, no old production duplicates, and dependency direction matching `Dependency and Import Rules`. Concrete surfaces must be feature-owned and remain concrete. `MenuItem` and `PopoverMenuAction` remain separate. Gallery-only components must not remain under `ui/`. The Wi-Fi service and projection must be separate. Popovers must use dedicated typed controllers. Theme/style selector APIs must use enums with no in-tree string assignments, no legacy selector literals, and numeric gallery tone-model values.
+Architecture acceptance requires all target files in `Target Tree`, no old production duplicates, and dependency direction matching `Dependency and Import Rules`. Concrete surfaces must be feature-owned and remain concrete. `MenuItem` and `PopoverMenuAction` remain separate. Gallery-only components must not remain under `ui/`. The Wi-Fi service and projection must be separate. Popovers must use dedicated typed controllers. `ControlCenterPanel.qml` must not import or parse a global system service. Theme/style selector APIs must use enums with no in-tree string assignments, no legacy selector literals, and numeric gallery tone-model values.
 
 Process acceptance requires `TrackedCommand` to preserve generation and replacement semantics and capture matching stdout/stderr. Finite commands use it. Bluetooth discovery still accepts `scan on`, `scan off`, and `quit` through interactive `TrackedProcess`; launcher OSK still starts and stops as a session. Control-center `pendingOperationCount` preserves its existing tracked-operation formula and IPC behavior. `readyToUnload` is the broader safety gate that additionally covers process running state, Wi-Fi readiness, commits, confirmation/read/refresh timers, and follow-up work so no process is destroyed mid-completion.
 
@@ -1739,6 +1751,7 @@ Record implementation evidence here as work proceeds:
 - Final focused and aggregate test totals: all plugin-independent focused files passed with zero skips; plugin-dependent focused cases skipped explicitly. Two aggregate runs each produced 89 passed, 0 failed, 14 skipped, and 0 blacklisted (only elapsed milliseconds differed).
 - Final lint result: `scripts/with-qml-modules qmllint -E` over 103 production/test QML files exited zero with zero diagnostics; Qt emitted the exact permitted import-path banner once per file. `scripts/check` exited zero.
 - Source ledgers/invariants: 106 required paths present, 32 obsolete paths absent, no source `qmldir`, no relative QML directory imports, no root `PanelWindow`, no broad popover controller, one notification `Timer`, enum-only selector bindings, and expected process ownership.
+- Post-cut battery-boundary correction: `scripts/check` linted 104 QML files with zero diagnostics and reported 89 passed, 0 failed, 14 allowed skips, and 0 blacklisted. The running `quickshell.service` logged `Reloading configuration` followed by `Configuration Loaded`; the only warnings were the existing generated `IpcHandler` notify-signal warnings.
 - Final IPC and control-center unload evidence: blocked; no live user runtime is mounted in the execution sandbox.
 - Final Niri surface comparison: blocked; `NIRI_SOCKET` and the pre-cut surface matrix are unavailable in the execution sandbox.
 - Journal validation start file and timestamp: `/tmp/quickshell-ep008-validation-start`, `2026-07-20T19:20:29+00:00`; journal access is unavailable in the sandbox.
@@ -1755,3 +1768,5 @@ Record implementation evidence here as work proceeds:
 2026-07-20: Revised after a second executability review. Preserved tray pin intent through attention transitions, made closed notification records deadline-inert, established `SessionActionController` as the sole action-metadata owner, staged leaf implementations with their focused tests, persisted the journal start marker, separated immediate surface mapping from eventual unload, allowed only Qt's known `qmllint -E` banner, and strengthened target/obsolete/import/enum residual gates.
 
 2026-07-20: Implemented the source hard cut and recorded code-complete static evidence. The execution sandbox lacks the live user session and bare Git repository, so runtime, surface, journal, resident-harness, Git, and manual acceptance remain explicitly open rather than inferred.
+
+2026-07-21: Revised after the post-cut architecture review found one remaining global service dependency in `ControlCenterPanel.qml`. Added the passive typed battery controller to the target tree and panel contract, recorded the normalized UPower percentage behavior and ownership decision, and captured clean aggregate and live-reload evidence.

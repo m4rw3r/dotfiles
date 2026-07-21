@@ -46,7 +46,6 @@ FocusScope {
     height: parent ? Math.max(420, Math.min(parent.height - 48, 780)) : implicitHeight
     anchors.centerIn: parent
     tone: UiSurface.Tone.Panel
-    outlined: false
     radius: Theme.radiusLg
     clip: true
 
@@ -62,9 +61,6 @@ FocusScope {
         implicitHeight: Theme.controlMd * 2
         tone: UiSurface.Tone.Raised
         radius: 0
-        outlined: false
-
-        border.width: 0
 
         Row {
           anchors.fill: parent
@@ -171,7 +167,6 @@ FocusScope {
                     height: Theme.controlMd + Theme.gapSm
                     tone: Number(toneSwatch.modelData.value)
                     radius: Theme.radiusMd
-                    outlined: false
                   }
 
                   UiText {
@@ -203,7 +198,6 @@ FocusScope {
                     height: Theme.controlMd + Theme.gapXs
                     tone: UiSurface.Tone.FieldAlternative
                     radius: Theme.radiusMd
-                    outlined: false
 
                     UiIcon {
                       anchors.centerIn: parent
@@ -489,7 +483,6 @@ FocusScope {
                 width: Math.max(240, Math.floor((parent.width - parent.spacing) / 2))
                 implicitHeight: popoverPreviewProfileTile.implicitHeight + 36
                 tone: UiSurface.Tone.Panel
-                outlined: false
                 radius: Theme.radiusLg
 
                 border.width: 1
@@ -563,7 +556,6 @@ FocusScope {
                 width: Math.max(240, Math.floor((parent.width - parent.spacing) / 2))
                 implicitHeight: menuPreviewSlot.implicitHeight + 36
                 tone: UiSurface.Tone.Panel
-                outlined: false
                 radius: Theme.radiusLg
 
                 border.width: 1

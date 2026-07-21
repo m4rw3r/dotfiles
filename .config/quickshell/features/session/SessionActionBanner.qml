@@ -14,7 +14,6 @@ Ui.UiSurface {
   implicitWidth: Theme.popoverWidthSm + Theme.controlMd + Theme.gapLg
   implicitHeight: contentColumn.implicitHeight + Theme.insetLg
   tone: Ui.UiSurface.Tone.PanelOverlay
-  outlined: false
   radius: Theme.radiusLg
   border.width: Theme.stroke
   border.color: banner.controller.errorVisible ? Theme.accentStrong : Theme.border

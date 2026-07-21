@@ -99,9 +99,7 @@ function buildGroups(entries, criticalUrgency) {
                 entryCount: 0,
                 unreadCount: 0,
                 criticalUnreadCount: 0,
-                liveCount: 0,
-                appName: appLabel(entry),
-                appIcon: entry ? String(entry.appIcon || "") : ""
+                appName: appLabel(entry)
             });
         }
 
@@ -112,8 +110,6 @@ function buildGroups(entries, criticalUrgency) {
             group.unreadCount += 1;
         if (entry && entry.unread && entry.urgency === criticalUrgency)
             group.criticalUnreadCount += 1;
-        if (entry && entry.live)
-            group.liveCount += 1;
     }
     return groups;
 }

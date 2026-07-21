@@ -11,7 +11,6 @@ Ui.UiSurface {
   implicitWidth: chipRow.implicitWidth + Theme.gapLg
   implicitHeight: Theme.controlSm
   tone: Ui.UiSurface.Tone.Field
-  outlined: false
   radius: Theme.radiusMd
 
   border.width: Theme.stroke

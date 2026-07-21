@@ -17,12 +17,9 @@ Rectangle {
   }
 
   property int tone: UiSurface.Tone.Panel
-  property bool outlined: false
   property bool pressed: false
 
   radius: Theme.radiusMd
-  border.width: outlined ? 1 : 0
-  border.color: Theme.border
 
   color: {
     if (tone === UiSurface.Tone.PanelOverlay) return Theme.panelOverlay;

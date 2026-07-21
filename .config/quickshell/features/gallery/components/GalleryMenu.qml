@@ -10,7 +10,6 @@ Ui.UiSurface {
   implicitWidth: 1
   implicitHeight: listColumn.implicitHeight + Theme.gapMd
   tone: Ui.UiSurface.Tone.PanelOverlay
-  outlined: false
   radius: Theme.radiusMd
 
   border.width: Theme.stroke

@@ -24,7 +24,6 @@ Item {
   readonly property bool hasLauncherResults: paging.hasResults
   readonly property var selectedLauncherEntry: paging.selectedEntry
   readonly property int launcherPage: paging.page
-  readonly property int launcherSelectedIndex: paging.selectedIndex
   readonly property LauncherPagingController pagingController: paging
   readonly property ShellScreen activeScreen: focusedOutput.activeScreen
   readonly property var inputMethod: Qt.inputMethod

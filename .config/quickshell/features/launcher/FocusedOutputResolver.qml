@@ -13,6 +13,7 @@ Item {
   property int deadlineMs: 90
   property int requestSerial: 0
   property int pendingRequestId: 0
+  property int pendingLookupGeneration: 0
 
   signal resolved(int requestId, var screen)
 
@@ -82,35 +83,16 @@ Item {
     return nextScreen;
   }
 
-  function parseResponse(text) {
-    const payload = String(text || "");
-    const newlineIndex = payload.indexOf("\n");
-    const requestLine = newlineIndex >= 0 ? payload.slice(0, newlineIndex) : payload;
-    const responsePayload = newlineIndex >= 0 ? payload.slice(newlineIndex + 1).trim() : "";
-    const requestId = Number(requestLine.trim());
-
-    if (!Number.isInteger(requestId) || requestId <= 0)
-      return {
-        requestId: 0,
-        screen: null
-      };
-    if (responsePayload === "")
-      return {
-        requestId,
-        screen: null
-      };
+  function screenFromResponse(text) {
+    const payload = String(text || "").trim();
+    if (payload === "")
+      return null;
 
     try {
-      const parsed = JSON.parse(responsePayload);
-      return {
-        requestId,
-        screen: screenByName(parsed && parsed.name ? String(parsed.name) : "")
-      };
+      const parsed = JSON.parse(payload);
+      return screenByName(parsed && parsed.name ? String(parsed.name) : "");
     } catch (error) {
-      return {
-        requestId,
-        screen: null
-      };
+      return null;
     }
   }
 
@@ -118,6 +100,7 @@ Item {
     if (requestId === 0 || requestId !== pendingRequestId)
       return;
     pendingRequestId = 0;
+    pendingLookupGeneration = 0;
     lookupTimer.stop();
     resolved(requestId, ensureActiveScreen(preferredScreen));
   }
@@ -126,6 +109,8 @@ Item {
     requestSerial += 1;
     const requestId = requestSerial;
     pendingRequestId = requestId;
+    pendingLookupGeneration = 0;
+    lookupTimer.stop();
 
     if (Quickshell.screens.length === 0) {
       Qt.callLater(function () {
@@ -134,13 +119,14 @@ Item {
       return requestId;
     }
 
+    pendingLookupGeneration = lookupProcess.execute(["niri", "msg", "-j", "focused-output"]);
     lookupTimer.restart();
-    lookupProcess.execute(["sh", "-lc", `printf '%s\\n' ${requestId}; exec niri msg -j focused-output`]);
     return requestId;
   }
 
   function cancel() {
     pendingRequestId = 0;
+    pendingLookupGeneration = 0;
     lookupTimer.stop();
   }
 
@@ -156,10 +142,14 @@ Item {
     id: lookupProcess
 
     onCompleted: (generation, exitCode, exitStatus, stdoutText, stderrText) => {
-      const response = root.parseResponse(stdoutText);
-      root.finish(response.requestId, exitCode === 0 ? response.screen : null);
+      if (generation !== root.pendingLookupGeneration)
+        return;
+      root.finish(root.pendingRequestId, exitCode === 0 ? root.screenFromResponse(stdoutText) : null);
     }
-    onStartFailed: generation => root.finish(root.pendingRequestId, null)
+    onStartFailed: generation => {
+      if (generation === root.pendingLookupGeneration)
+        root.finish(root.pendingRequestId, null);
+    }
   }
 
   Timer {

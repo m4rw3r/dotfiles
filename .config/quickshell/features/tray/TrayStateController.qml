@@ -16,7 +16,6 @@ Item {
   readonly property bool userPinned: internalUserPinned
   readonly property bool peekForced: internalPeekForced
   readonly property bool hasAttention: registry.hasAttention
-  readonly property bool hasItems: registry.hasItems
 
   property int internalMode: TrayStateController.Mode.Hidden
   property bool internalUserPinned: false

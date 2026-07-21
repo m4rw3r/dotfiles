@@ -30,10 +30,12 @@ Important entrypoints and infrastructure:
 
 - `shell.qml` — production composition and IPC
 - `gallery.qml` — standalone gallery entrypoint
+- `integration.qml` — headless Quickshell integration-test entrypoint
 - `core/processes/TrackedProcess.qml` — interactive process sessions
 - `core/processes/TrackedCommand.qml` — finite replacement-aware commands with captured output
 - `theme/Theme.qml` — singleton tokens and theme persistence
 - `scripts/with-qml-modules` — temporary module mirror for stock Qt tooling
+- `scripts/check-integration` — embedded-plugin integration runner
 
 ## Shared UI
 
@@ -130,4 +132,4 @@ Run the complete lint and test suite with:
 ./scripts/check
 ```
 
-Stock Qt tools are invoked through `scripts/with-qml-modules`, which generates temporary out-of-tree manifests and leaves the source tree manifest-free. Known skips are limited to tests that cannot load Gentoo's statically embedded Quickshell plugins.
+Stock Qt tools are invoked through `scripts/with-qml-modules`, which generates temporary out-of-tree manifests and leaves the source tree manifest-free. The fast `qmltestrunner` suite covers plugin-independent policy code without skips; `scripts/check-integration` runs 14 plugin-dependent scenarios inside Quickshell, and `scripts/check` requires both passes.

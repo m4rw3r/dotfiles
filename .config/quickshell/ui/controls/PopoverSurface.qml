@@ -14,7 +14,6 @@ Ui.UiSurface {
   implicitWidth: Theme.popoverWidthSm
   implicitHeight: popoverColumn.implicitHeight + verticalPadding * 2
   tone: Ui.UiSurface.Tone.Submenu
-  outlined: false
   radius: Theme.radiusMd
   z: 8
   clip: true

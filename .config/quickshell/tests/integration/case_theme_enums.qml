@@ -9,12 +9,7 @@ TestCase {
 
   function createFixture(body, imports) {
     const source = `import QtQuick\n${imports || ""}\nItem { visible: false\n${body}\n}`;
-    try {
-      fixture = Qt.createQmlObject(source, testCase, "theme-enum-fixture.qml");
-    } catch (error) {
-      skip(`Quickshell QML plugins are unavailable to qmltestrunner: ${error}`);
-      return null;
-    }
+    fixture = Qt.createQmlObject(source, testCase, "theme-enum-fixture.qml");
     verify(fixture !== null);
     return fixture;
   }

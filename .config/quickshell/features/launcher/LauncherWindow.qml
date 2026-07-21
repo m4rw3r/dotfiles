@@ -319,8 +319,9 @@ PanelWindow {
           height: parent.height
           anchors.horizontalCenter: parent.horizontalCenter
           tone: UiSurface.Tone.Field
-          outlined: true
           radius: Theme.radiusMd
+          border.width: Theme.stroke
+          border.color: Theme.border
 
           TextInput {
             id: searchInput

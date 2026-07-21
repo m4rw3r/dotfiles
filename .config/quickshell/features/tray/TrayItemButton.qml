@@ -28,7 +28,6 @@ Ui.UiSurface {
   height: Theme.controlMd + Theme.gapXs
   radius: Theme.radiusMd
   tone: attention ? Ui.UiSurface.Tone.Accent : Ui.UiSurface.Tone.Field
-  outlined: false
   pressed: primaryTouch.pressed || secondaryTouch.pressed
   opacity: item || placeholder ? 1 : 0.5
   border.width: Theme.stroke

@@ -13,7 +13,6 @@ Item {
   readonly property int activeCount: internalActiveItems.length
   readonly property int passiveCount: internalPassiveItems.length
   readonly property int itemCount: internalItemCount
-  readonly property int revision: internalRevision
   readonly property bool hasAttention: attentionCount > 0
   readonly property bool hasItems: itemCount > 0
 
@@ -21,9 +20,29 @@ Item {
   property var internalActiveItems: []
   property var internalPassiveItems: []
   property int internalItemCount: 0
-  property int internalRevision: 0
+  property bool internalRefreshScheduled: false
+
+  function listsEqual(left: var, right: var): bool {
+    if (left === right)
+      return true;
+    if (!left || !right || left.length !== right.length)
+      return false;
+    for (let index = 0; index < left.length; index += 1) {
+      if (left[index] !== right[index])
+        return false;
+    }
+    return true;
+  }
+
+  function scheduleRefresh(): void {
+    if (internalRefreshScheduled)
+      return;
+    internalRefreshScheduled = true;
+    Qt.callLater(root.refresh);
+  }
 
   function refresh(): void {
+    internalRefreshScheduled = false;
     const attention = [];
     const active = [];
     const passive = [];
@@ -45,14 +64,16 @@ Item {
     }
     // qmllint enable missing-property
 
-    internalAttentionItems = attention;
-    internalActiveItems = active;
-    internalPassiveItems = passive;
+    if (!listsEqual(internalAttentionItems, attention))
+      internalAttentionItems = attention;
+    if (!listsEqual(internalActiveItems, active))
+      internalActiveItems = active;
+    if (!listsEqual(internalPassiveItems, passive))
+      internalPassiveItems = passive;
     internalItemCount = count;
-    internalRevision += 1;
   }
 
-  Component.onCompleted: refresh()
+  Component.onCompleted: scheduleRefresh()
 
   Instantiator {
     model: SystemTray.items
@@ -68,12 +89,12 @@ Item {
       Connections {
         target: trackedItem.modelData
         ignoreUnknownSignals: true
-        function onStatusChanged() { Qt.callLater(root.refresh); }
-        function onReady() { Qt.callLater(root.refresh); }
+        function onStatusChanged() { root.scheduleRefresh(); }
+        function onReady() { root.scheduleRefresh(); }
       }
     }
 
-    onObjectAdded: Qt.callLater(root.refresh)
-    onObjectRemoved: Qt.callLater(root.refresh)
+    onObjectAdded: root.scheduleRefresh()
+    onObjectRemoved: root.scheduleRefresh()
   }
 }

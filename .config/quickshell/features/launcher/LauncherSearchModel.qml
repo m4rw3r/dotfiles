@@ -64,7 +64,7 @@ Item {
       if (!entry)
         continue;
 
-      const record = LauncherSearchPolicy.buildEntryRecord(entry, index);
+      const record = LauncherSearchPolicy.buildEntryRecord(entry);
       if (seenEntryKeys[record.key])
         continue;
       seenEntryKeys[record.key] = true;
@@ -93,7 +93,7 @@ Item {
       if (record.entry === entry)
         return record.key;
     }
-    return LauncherSearchPolicy.buildEntryRecord(entry, -1).key;
+    return LauncherSearchPolicy.buildEntryRecord(entry).key;
   }
 
   function nonNegativeInteger(value) {

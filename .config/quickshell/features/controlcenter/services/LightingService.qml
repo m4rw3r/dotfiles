@@ -8,7 +8,6 @@ Item {
 
   property bool commandAvailable: false
   property bool available: false
-  property bool settled: false
   property string level: "off"
   property string lastError: ""
   readonly property int pendingOperationCount: (stateReadCommand.pending ? 1 : 0) + (writeCommand.pending ? 1 : 0)
@@ -39,7 +38,6 @@ Item {
     } catch (error) {
       commandAvailable = true;
       available = false;
-      settled = true;
       level = "off";
       lastError = "Unable to parse lighting state.";
       return;
@@ -50,7 +48,6 @@ Item {
     if (!lighting && !keyboard) {
       commandAvailable = true;
       available = false;
-      settled = true;
       level = "off";
       lastError = "Lighting state unavailable.";
       return;
@@ -62,7 +59,6 @@ Item {
       : Number(keyboard && keyboard.brightness || 0);
     commandAvailable = true;
     available = true;
-    settled = true;
     lastError = "";
     if (!enabled || !Number.isFinite(brightness) || brightness <= 0)
       level = "off";
@@ -77,7 +73,6 @@ Item {
   CoreProcesses.TrackedCommand {
     id: stateReadCommand
     onCompleted: (generation, exitCode, exitStatus, stdoutText, stderrText) => {
-      root.settled = true;
       if (exitCode === 0) {
         root.parseState(stdoutText);
         return;
@@ -91,7 +86,6 @@ Item {
     onStartFailed: generation => {
       root.commandAvailable = false;
       root.available = false;
-      root.settled = true;
       root.level = "off";
       root.lastError = "Unable to read lighting state.";
     }

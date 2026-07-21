@@ -53,7 +53,6 @@ Item {
     implicitWidth: 60
     implicitHeight: 188
     tone: Ui.UiSurface.Tone.PanelOverlay
-    outlined: false
     radius: Theme.radiusLg
     border.width: Theme.stroke
     border.color: Theme.borderStrong
@@ -108,7 +107,6 @@ Item {
         height: Theme.controlSm
         radius: width / 2
         tone: root.muted ? Ui.UiSurface.Tone.FieldAlternative : Ui.UiSurface.Tone.Field
-        outlined: false
 
         Ui.UiIcon {
           anchors.centerIn: parent

@@ -197,7 +197,6 @@ Components.ControlCenterPopover {
     readonly property var actions: popover.controller.actionDescriptors(entry)
     readonly property var directActions: actions.slice(0, 2)
     readonly property var overflowActions: actions.slice(2)
-    readonly property string primaryActionLabel: popover.controller.primaryActionLabel(entry)
     readonly property string appLabel: popover.controller.appLabel(entry)
     readonly property string summaryLabel: popover.controller.summaryLabel(entry)
     readonly property string bodyLabel: popover.controller.bodyLabel(entry)
@@ -213,9 +212,7 @@ Components.ControlCenterPopover {
     width: parent ? parent.width : implicitWidth
     implicitHeight: cardFrame.implicitHeight
     color: "transparent"
-    outlined: false
     radius: Theme.radiusMd
-    border.width: 0
 
     NotificationRowFrame {
       id: cardFrame

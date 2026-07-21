@@ -38,10 +38,6 @@ Scope {
     return String(network && network.name !== undefined ? network.name : "");
   }
 
-  function isOpenLikeSecurity(security: int): bool {
-    return security === WifiSecurityType.Open || security === WifiSecurityType.Owe;
-  }
-
   function isPskSecurity(security: int): bool {
     return security === WifiSecurityType.WpaPsk || security === WifiSecurityType.Wpa2Psk || security === WifiSecurityType.Sae;
   }
@@ -95,17 +91,13 @@ Scope {
       const securityType = sourceNetwork.security;
       const candidate = {
         active: winner.active,
-        bssid: "",
         ssid,
         signal: winner.signal,
         security: securityLabel(sourceNetwork),
-        secure: !isOpenLikeSecurity(securityType),
         known: winner.known,
         sourceNetwork,
         securityType,
-        passwordRequired: !winner.known && isPskSecurity(securityType),
-        passwordConnectSupported: isPskSecurity(securityType),
-        unsupportedSecurity: !winner.known && !isOpenLikeSecurity(securityType) && !isPskSecurity(securityType)
+        passwordRequired: !winner.known && isPskSecurity(securityType)
       };
       const previous = previousRows[key];
       nextNetworks.push(previous && WifiModelPolicy.rowsEquivalent(previous, candidate) ? previous : candidate);

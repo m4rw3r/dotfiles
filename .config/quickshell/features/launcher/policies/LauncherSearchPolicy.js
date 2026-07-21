@@ -77,7 +77,7 @@ function addDesktopIdMatchKeys(keys, value) {
     }
 }
 
-function buildEntryRecord(entry, sourceIndex) {
+function buildEntryRecord(entry) {
     const normalizedName = normalizeText(entry.name).trim();
     const normalizedId = normalizeText(entry.id).trim();
     const normalizedGenericName = normalizeText(entry.genericName).trim();
@@ -97,15 +97,8 @@ function buildEntryRecord(entry, sourceIndex) {
 
     return {
         entry,
-        sourceIndex,
         key,
         matchKeys,
-        normalizedName,
-        normalizedId,
-        normalizedGenericName,
-        normalizedComment,
-        normalizedKeywords,
-        normalizedIcon,
         fields: [
             { text: normalizedName, acronym: searchAcronym(normalizedName), baseScore: 500 },
             { text: normalizedGenericName, acronym: searchAcronym(normalizedGenericName), baseScore: 340 },

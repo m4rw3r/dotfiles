@@ -49,8 +49,6 @@ Item {
       function onBodyChanged() { queueChange(); }
       function onUrgencyChanged() { queueChange(); }
       function onActionsChanged() { queueChange(); }
-      function onHasActionIconsChanged() { queueChange(); }
-      function onResidentChanged() { queueChange(); }
       function onTransientChanged() { queueChange(); }
       function onDesktopEntryChanged() { queueChange(); }
       function onImageChanged() { queueChange(); }
@@ -79,17 +77,17 @@ Item {
     if (!notification)
       return null;
 
-    const updatedAt = Date.now();
-    const receivedAt = previousSnapshot ? previousSnapshot.receivedAt : updatedAt;
+    const now = Date.now();
+    const receivedAt = previousSnapshot ? previousSnapshot.receivedAt : now;
     const expireTimeout = Number(notification.expireTimeout || 0);
     const transient = !!notification.transient;
     const critical = notification.urgency === NotificationUrgency.Critical;
     const deadlines = NotificationPolicy.deadlines(
-      updatedAt, expireTimeout, critical, transient,
+      now, expireTimeout, critical, transient,
       defaultToastTimeoutMs, minimumToastTimeoutMs, maximumToastTimeoutMs);
     const toastPaused = !!previousSnapshot && Number(previousSnapshot.toastPausedRemainingMs || 0) > 0;
     const pausedRemaining = toastPaused && deadlines.toastExpiresAt > 0
-      ? Math.max(1, deadlines.toastExpiresAt - updatedAt) : 0;
+      ? Math.max(1, deadlines.toastExpiresAt - now) : 0;
     const rawActions = notification.actions || [];
     const actions = NotificationPolicy.actionDescriptors(rawActions, maxActions, maximumActionLabelLength);
     const primaryIndex = NotificationPolicy.primaryActionIndex(rawActions);
@@ -98,11 +96,9 @@ Item {
 
     return {
       uid,
-      id: notification.id,
       live: true,
       unread: previousSnapshot ? !!previousSnapshot.unread : !notification.lastGeneration,
       transient,
-      resident: !!notification.resident,
       urgency: notification.urgency,
       appName: bounded(notification.appName, maximumAppNameLength),
       desktopEntry: bounded(notification.desktopEntry, maximumDesktopEntryLength),
@@ -112,12 +108,9 @@ Item {
       image: NotificationPolicy.safeImageSource(notification.image, maximumImageSourceLength),
       niriWindowId: integerHint(notification.hints, "x-niri-window-id"),
       receivedAt,
-      updatedAt,
-      expireTimeout,
       toastExpiresAt: toastPaused ? 0 : deadlines.toastExpiresAt,
       notificationExpiresAt: deadlines.notificationExpiresAt,
       toastPausedRemainingMs: pausedRemaining,
-      lastGeneration: !!notification.lastGeneration,
       primaryActionIndex: primaryIndex >= 0 && primaryIndex < maxActions ? primaryIndex : -1,
       primaryActionLabel: primaryIndex >= 0 && primaryIndex < maxActions ? primaryLabel : "",
       actions

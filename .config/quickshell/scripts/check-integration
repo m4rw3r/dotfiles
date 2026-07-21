@@ -1,0 +1,37 @@
+#!/usr/bin/env zsh
+set -eu
+
+root="${0:A:h:h}"
+quickshell_bin="${QUICKSHELL:-qs}"
+module_wrapper="$root/scripts/with-qml-modules"
+runner="$root/integration.qml"
+pass_marker="QS_INTEGRATION_RESULT: PASS tests=14 failures=0 skips=0"
+
+for command_name in "$quickshell_bin" timeout; do
+  if ! command -v -- "$command_name" >/dev/null 2>&1; then
+    print -u2 -r -- "check-integration: required command not found: $command_name"
+    exit 127
+  fi
+done
+[[ -x "$module_wrapper" ]] || { print -u2 -- "check-integration: missing executable module wrapper"; exit 1; }
+[[ -r "$runner" ]] || { print -u2 -- "check-integration: missing integration runner"; exit 1; }
+
+set +e
+output="$(
+  timeout 30s "$module_wrapper" env QT_QPA_PLATFORM=offscreen \
+    "$quickshell_bin" --no-color -p "$runner" 2>&1
+)"
+result=$?
+set -e
+print -r -- "$output"
+
+if (( result != 0 )); then
+  print -u2 -r -- "check-integration: runner failed with status $result"
+  exit "$result"
+fi
+if [[ "$output" != *"$pass_marker"* ]]; then
+  print -u2 -r -- "check-integration: missing successful result marker"
+  exit 1
+fi
+
+print -r -- "check-integration: PASS"

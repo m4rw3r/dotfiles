@@ -12,6 +12,9 @@ TestCase {
     property bool monitorPending: false
     property int prematurePendingFalseCount: 0
     property int replacementGeneration: -1
+    property bool replacementCallReturned: true
+    property int prematureReplacementStartCount: 0
+    required property Component subjectComponent
     property var process: null
 
     function init() {
@@ -22,19 +25,18 @@ TestCase {
         monitorPending = false;
         prematurePendingFalseCount = 0;
         replacementGeneration = -1;
+        replacementCallReturned = true;
+        prematureReplacementStartCount = 0;
 
-        const component = Qt.createComponent(Qt.resolvedUrl("../core/processes/TrackedProcess.qml"), Component.PreferSynchronous);
-        if (component.status !== Component.Ready) {
-            skip(`Quickshell QML plugins are unavailable to qmltestrunner: ${component.errorString()}`);
-            return;
-        }
-
-        process = component.createObject(testCase);
-        verify(process !== null, component.errorString());
+        process = subjectComponent.createObject(testCase);
+        verify(process !== null, subjectComponent.errorString());
         process.started.connect(generation => {
             testCase.startedGenerations.push(generation);
-            if (generation === testCase.replacementGeneration)
+            if (generation === testCase.replacementGeneration) {
+                if (!testCase.replacementCallReturned)
+                    testCase.prematureReplacementStartCount += 1;
                 testCase.monitorPending = false;
+            }
         });
         process.exited.connect((generation, exitCode) => testCase.exitedGenerations.push({ generation, exitCode }));
         process.startFailed.connect(generation => testCase.failedGenerations.push(generation));
@@ -96,14 +98,18 @@ TestCase {
         compare(startedGenerations, [firstGeneration]);
 
         monitorPending = true;
-        replacementGeneration = process.exec(["/usr/bin/sleep", "0.02"]);
+        replacementGeneration = firstGeneration + 1;
+        replacementCallReturned = false;
+        const returnedGeneration = process.exec(["/usr/bin/sleep", "0.02"]);
+        replacementCallReturned = true;
+        compare(returnedGeneration, replacementGeneration);
         verify(process.pending);
 
         tryVerify(() => supersededGenerations.length === 1, 3000);
         compare(supersededGenerations, [firstGeneration]);
-        verify(process.pending);
         tryVerify(() => startedGenerations.length === 2, 3000);
         compare(startedGenerations[1], replacementGeneration);
+        compare(prematureReplacementStartCount, 0);
         compare(prematurePendingFalseCount, 0);
 
         tryVerify(() => exitedGenerations.length === 1, 3000);

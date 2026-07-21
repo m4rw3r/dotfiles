@@ -44,7 +44,6 @@ function partitionForRetention(entries, toastUids, maxHistoryEntries) {
     const persistentLimit = Math.max(0, Math.trunc(Number(maxHistoryEntries) || 0));
     const keptEntries = [];
     const prunedEntries = [];
-    const keptUidSet = {};
     let persistentCount = 0;
 
     for (let index = 0; index < toastSource.length; index += 1)
@@ -61,7 +60,6 @@ function partitionForRetention(entries, toastUids, maxHistoryEntries) {
         const keepPersistent = !entry.transient && !visibleToast && persistentCount < persistentLimit;
         if (visibleToast || keepPersistent) {
             keptEntries.push(entry);
-            keptUidSet[String(entry.uid)] = true;
             if (keepPersistent)
                 persistentCount += 1;
         } else {
@@ -71,8 +69,7 @@ function partitionForRetention(entries, toastUids, maxHistoryEntries) {
 
     return {
         keptEntries,
-        prunedEntries,
-        keptUidSet
+        prunedEntries
     };
 }
 

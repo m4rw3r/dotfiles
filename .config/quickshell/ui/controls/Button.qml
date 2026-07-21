@@ -20,7 +20,6 @@ Ui.UiSurface {
   implicitWidth: Math.max(compact ? Theme.controlSm * 2 + Theme.gapSm : Theme.controlMd * 2 + Theme.gapSm, label.implicitWidth + Theme.gapLg)
   implicitHeight: compact ? Theme.controlSm : Theme.controlMd
   tone: Ui.UiSurface.Tone.Field
-  outlined: false
   radius: Theme.radiusMd
   pressed: touchArea.pressed
   opacity: enabled ? 1 : 0.45

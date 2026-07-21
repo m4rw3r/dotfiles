@@ -91,12 +91,7 @@ TestCase {
     compare(result.prunedEntries, [entries[2], entries[3]]);
   }
 
-  function test_prunedUidPartition() {
-    const entries = [entry(1), entry(2, { transient: true }), entry(3)];
-    const result = StorePolicy.partitionForRetention(entries, [2], 1);
-    verify(result.keptUidSet["1"]);
-    verify(result.keptUidSet["2"]);
-    verify(!result.keptUidSet["3"]);
+  function test_removeUids() {
     compare(StorePolicy.removeUids([3, 2, 1], [2, 3]), [1]);
     const unchanged = [1, 2];
     verify(StorePolicy.removeUids(unchanged, [9]) === unchanged);

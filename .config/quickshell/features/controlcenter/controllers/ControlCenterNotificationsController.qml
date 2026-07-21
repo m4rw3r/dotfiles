@@ -14,8 +14,6 @@ Item {
   readonly property int revision: center.revision
   readonly property int notificationCount: center.trackedCount
   readonly property int unreadCount: center.unreadCount
-  readonly property int criticalUnreadCount: center.criticalUnreadCount
-  readonly property bool hasUnread: center.hasUnread
   readonly property bool hasCriticalUnread: center.hasCriticalUnread
   readonly property var groups: center.groupedEntries
   readonly property var footerEntry: center.footerEntry
@@ -29,7 +27,6 @@ Item {
   function ageLabel(entry: var): string { return center.ageLabel(entry); }
   function unreadCountLabel(): string { return center.unreadCountLabel(); }
   function actionDescriptors(entry: var): var { return center.actionDescriptors(entry); }
-  function primaryActionLabel(entry: var): string { return center.primaryActionLabel(entry); }
   function entryHasFocusTarget(entry: var): bool { return center.entryHasFocusTarget(entry); }
 
   function synchronizeState(): void {
@@ -93,12 +90,9 @@ Item {
     expandedActions = state;
   }
 
-  function markRead(uid: int): void { center.markRead(uid); }
   function markAllRead(): void { center.markAllRead(); }
   function activateEntry(uid: int): void { center.activateEntry(uid); }
-  function invokePrimaryAction(uid: int): void { collapseAction(uid); center.invokePrimaryAction(uid); }
   function invokeAction(uid: int, actionIndex: int): void { collapseAction(uid); center.invokeAction(uid, actionIndex); }
-  function closeLive(uid: int): void { collapseAction(uid); center.closeLive(uid); }
   function forgetEntry(uid: int): void { collapseAction(uid); center.forgetEntry(uid); }
   function clearEntries(): void { center.clearEntries(); }
 

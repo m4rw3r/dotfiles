@@ -32,7 +32,6 @@ Ui.UiSurface {
   implicitWidth: variant === IconButton.Variant.Minimal ? Theme.iconGlyphMd : (circular ? Theme.controlSm : Theme.controlMd)
   implicitHeight: variant === IconButton.Variant.Minimal ? Theme.iconGlyphMd : (circular ? Theme.controlSm : Theme.controlMd)
   tone: Ui.UiSurface.Tone.Field
-  outlined: false
   radius: variant === IconButton.Variant.Minimal ? 0 : (circular ? width / 2 : Theme.radiusMd)
   pressed: interactive && touchArea.pressed
   opacity: enabled ? 1 : 0.45

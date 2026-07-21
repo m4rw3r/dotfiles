@@ -23,6 +23,7 @@ Scope {
   property var queuedIntent: null
   property bool activeSuperseded: false
   property bool pumpScheduled: false
+  property bool intentMutationActive: false
 
   function exec(command) {
     const generation = ++nextGeneration;
@@ -32,6 +33,7 @@ Scope {
     };
     const supersededQueuedIntent = queuedIntent;
 
+    intentMutationActive = true;
     queuedIntent = intent;
     if (supersededQueuedIntent !== null)
       superseded(supersededQueuedIntent.generation);
@@ -39,9 +41,9 @@ Scope {
     if (activeIntent !== null) {
       activeSuperseded = true;
       process.running = false;
-    } else {
-      schedulePump();
     }
+    intentMutationActive = false;
+    schedulePump();
 
     return generation;
   }
@@ -62,7 +64,7 @@ Scope {
   }
 
   function pump() {
-    if (activeIntent !== null || queuedIntent === null)
+    if (intentMutationActive || activeIntent !== null || queuedIntent === null)
       return;
 
     activeIntent = queuedIntent;

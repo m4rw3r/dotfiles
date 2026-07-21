@@ -95,7 +95,6 @@ Components.ControlCenterPopover {
       width: parent.width
       implicitHeight: passwordColumn.implicitHeight + Theme.insetLg
       tone: Ui.UiSurface.Tone.PanelOverlay
-      outlined: false
       radius: Theme.radiusLg
       border.width: Theme.stroke
       border.color: Theme.borderSubtle

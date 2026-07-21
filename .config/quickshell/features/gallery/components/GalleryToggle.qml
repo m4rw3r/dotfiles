@@ -16,7 +16,6 @@ Ui.UiSurface {
   implicitWidth: 1
   implicitHeight: description === "" ? Theme.controlMd : Theme.controlMd + Theme.gapXs
   tone: Ui.UiSurface.Tone.FieldAlternative
-  outlined: false
   radius: Theme.radiusMd
   pressed: touchArea.pressed
   opacity: enabled ? 1 : 0.45

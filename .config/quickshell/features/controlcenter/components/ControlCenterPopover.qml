@@ -24,7 +24,6 @@ Ui.UiSurface {
   implicitWidth: 1
   implicitHeight: sheetColumn.implicitHeight + verticalPadding * 2
   tone: Ui.UiSurface.Tone.Submenu
-  outlined: false
   radius: Theme.radiusMd
   color: Theme.submenu
   z: 8

@@ -62,10 +62,6 @@ Item {
     return PresentationPolicy.entryHasFocusTarget(entry);
   }
 
-  function markRead(uid: int): void {
-    store.markRead(uid);
-  }
-
   function markAllRead(): void {
     store.markAllRead();
   }

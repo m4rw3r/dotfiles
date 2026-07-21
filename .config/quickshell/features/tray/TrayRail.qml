@@ -76,7 +76,6 @@ FocusScope {
     implicitWidth: root.expanded ? 104 : 60
     implicitHeight: railColumn.implicitHeight + Theme.insetSm * 2
     tone: Ui.UiSurface.Tone.PanelOverlay
-    outlined: false
     radius: Theme.radiusLg
     border.width: Theme.stroke
     border.color: Theme.borderStrong

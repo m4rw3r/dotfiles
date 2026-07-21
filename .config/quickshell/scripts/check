@@ -6,6 +6,7 @@ quickshell_bin="${QUICKSHELL:-qs}"
 qmllint_bin="${QMLLINT:-qmllint}"
 qmltestrunner_bin="${QMLTESTRUNNER:-qmltestrunner}"
 module_wrapper="$root/scripts/with-qml-modules"
+integration_runner="$root/scripts/check-integration"
 
 require_command() {
   if command -v -- "$1" >/dev/null 2>&1; then
@@ -19,11 +20,12 @@ for command_name in "$quickshell_bin" "$qmllint_bin" "$qmltestrunner_bin"; do
   require_command "$command_name"
 done
 [[ -x "$module_wrapper" ]] || { print -u2 -- "check: missing executable module wrapper"; exit 1; }
+[[ -x "$integration_runner" ]] || { print -u2 -- "check: missing executable integration runner"; exit 1; }
 
 qml_files=(
-  "$root"/{shell,gallery}.qml
+  "$root"/{shell,gallery,integration}.qml
   "$root"/{core,features,icons,theme,ui}/**/*.qml(N.)
-  "$root"/tests/*.qml(N.)
+  "$root"/tests/**/*.qml(N.)
 )
 
 print -r -- "check: toolchain"
@@ -47,32 +49,6 @@ if (( lint_result != 0 || ${#lint_diagnostics[@]} != 0 )); then
 fi
 print -r -- "check: lint PASS"
 
-allowed_skips=(
-  "TrackedProcess::test_runningChildSettlesBeforeReplacement()"
-  "TrackedProcess::test_sameTurnFailedStartCompletesOnce()"
-  "TrackedProcess::test_sameTurnReplacementRunsOnlyLatest()"
-  "TrackedCommand::test_outputMatchesGeneration()"
-  "TrackedCommand::test_sameTurnReplacementRunsLatest()"
-  "TrackedCommand::test_runningReplacementKeepsPending()"
-  "TrackedCommand::test_invalidCommandFailsOnce()"
-  "VolumeOverlay::test_presentationOutlivesFade()"
-  "VolumeOverlay::test_reactivationKeepsPresentationMapped()"
-  "ThemeEnums::test_defaultsAndDistinctValues()"
-  "ThemeEnums::test_textToneAndSizeMappings()"
-  "ThemeEnums::test_surfaceToneMappings()"
-  "ThemeEnums::test_controlVariantsAndQuickTileForwarding()"
-  "ThemeEnums::test_galleryToneModelUsesEnumValues()"
-)
-
-is_allowed_skip() {
-  local observed="$1"
-  local allowed
-  for allowed in "${allowed_skips[@]}"; do
-    [[ "$observed" == "$allowed" ]] && return 0
-  done
-  return 1
-}
-
 print -r -- "check: running QML tests"
 set +e
 test_output="$(
@@ -87,35 +63,20 @@ if (( test_result != 0 )); then
   exit "$test_result"
 fi
 
-skip_count=0
 totals_line=""
-unexpected_skips=()
 for line in ${(f)test_output}; do
   if [[ "$line" == Totals:* ]]; then
     totals_line="$line"
-    continue
-  fi
-  [[ "$line" == "SKIP   : "* ]] || continue
-  (( skip_count += 1 ))
-  skip_identity="${line#SKIP   : }"
-  skip_identity="${skip_identity%% *}"
-  skip_identity="${skip_identity#*::}"
-  if ! is_allowed_skip "$skip_identity" \
-      || [[ "$line" != *"Quickshell QML plugins are unavailable to qmltestrunner:"* ]]; then
-    unexpected_skips+=("$line")
+    break
   fi
 done
 
-if [[ -z "$totals_line" || "$totals_line" != *", 0 failed, "* \
-    || "$totals_line" != *", 0 blacklisted,"* ]]; then
+if [[ -z "$totals_line" || "$totals_line" != *", 0 failed, 0 skipped, 0 blacklisted,"* ]]; then
   print -u2 -r -- "check: missing or unsuccessful test summary"
   exit 1
 fi
-if (( ${#unexpected_skips[@]} != 0 )); then
-  print -u2 -r -- "check: unexpected test skips:"
-  for line in "${unexpected_skips[@]}"; do print -u2 -r -- "  $line"; done
-  exit 1
-fi
 
-print -r -- "check: tests PASS ($skip_count allowed skips)"
+print -r -- "check: tests PASS"
+print -r -- "check: running Quickshell integration tests"
+"$integration_runner"
 print -r -- "check: PASS"

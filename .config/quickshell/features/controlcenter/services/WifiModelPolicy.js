@@ -12,26 +12,19 @@ function compareRows(left, right) {
     if (left.signal !== right.signal)
         return right.signal - left.signal;
 
-    const byName = left.ssid.localeCompare(right.ssid);
-    if (byName !== 0)
-        return byName;
-    return String(left.bssid || "").localeCompare(String(right.bssid || ""));
+    return left.ssid.localeCompare(right.ssid);
 }
 
 function rowsEquivalent(left, right) {
     return left === right || !!left && !!right
         && left.active === right.active
-        && left.bssid === right.bssid
         && left.ssid === right.ssid
         && left.signal === right.signal
         && left.security === right.security
-        && left.secure === right.secure
         && left.known === right.known
         && left.sourceNetwork === right.sourceNetwork
         && left.securityType === right.securityType
-        && left.passwordRequired === right.passwordRequired
-        && left.passwordConnectSupported === right.passwordConnectSupported
-        && left.unsupportedSecurity === right.unsupportedSecurity;
+        && left.passwordRequired === right.passwordRequired;
 }
 
 function listsEquivalent(left, right) {

@@ -46,7 +46,6 @@ FocusScope {
         width: parent ? parent.width : implicitWidth
         implicitHeight: toastContent.implicitHeight + Theme.insetLg
         tone: Ui.UiSurface.Tone.PanelOverlay
-        outlined: false
         radius: Theme.radiusLg
         border.width: Theme.stroke
         border.color: critical ? Theme.accentStrong : Theme.borderStrong
@@ -95,7 +94,6 @@ FocusScope {
                         anchors.fill: parent
                         tone: card.critical ? Ui.UiSurface.Tone.Accent : Ui.UiSurface.Tone.Field
                         radius: width / 2
-                        outlined: false
                     }
 
                     Ui.UiIcon {

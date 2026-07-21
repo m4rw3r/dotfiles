@@ -21,7 +21,6 @@ TestCase {
         const source = values || {};
         return {
             entry: source.entry || {},
-            sourceIndex: source.sourceIndex || 0,
             score: source.score || 0,
             textScore: source.textScore || 0,
             boost: source.boost || 0,
@@ -54,19 +53,19 @@ TestCase {
     }
 
     function test_exactScoring() {
-        compare(LauncherSearchPolicy.scoreEntryText(LauncherSearchPolicy.buildEntryRecord(entry({ name: "alpha" }), 0), "alpha", ["alpha"]), 620);
-        compare(LauncherSearchPolicy.scoreEntryText(LauncherSearchPolicy.buildEntryRecord(entry({ genericName: "alpha" }), 0), "alpha", ["alpha"]), 460);
-        compare(LauncherSearchPolicy.scoreEntryText(LauncherSearchPolicy.buildEntryRecord(entry({ keywords: ["alpha"] }), 0), "alpha", ["alpha"]), 380);
-        compare(LauncherSearchPolicy.scoreEntryText(LauncherSearchPolicy.buildEntryRecord(entry({ id: "alpha" }), 0), "alpha", ["alpha"]), 320);
-        compare(LauncherSearchPolicy.scoreEntryText(LauncherSearchPolicy.buildEntryRecord(entry({ comment: "alpha" }), 0), "alpha", ["alpha"]), 240);
+        compare(LauncherSearchPolicy.scoreEntryText(LauncherSearchPolicy.buildEntryRecord(entry({ name: "alpha" })), "alpha", ["alpha"]), 620);
+        compare(LauncherSearchPolicy.scoreEntryText(LauncherSearchPolicy.buildEntryRecord(entry({ genericName: "alpha" })), "alpha", ["alpha"]), 460);
+        compare(LauncherSearchPolicy.scoreEntryText(LauncherSearchPolicy.buildEntryRecord(entry({ keywords: ["alpha"] })), "alpha", ["alpha"]), 380);
+        compare(LauncherSearchPolicy.scoreEntryText(LauncherSearchPolicy.buildEntryRecord(entry({ id: "alpha" })), "alpha", ["alpha"]), 320);
+        compare(LauncherSearchPolicy.scoreEntryText(LauncherSearchPolicy.buildEntryRecord(entry({ comment: "alpha" })), "alpha", ["alpha"]), 240);
 
-        compare(LauncherSearchPolicy.scoreEntryText(LauncherSearchPolicy.buildEntryRecord(entry({ name: "alpha beta" }), 0), "alpha", ["alpha"]), 590);
-        compare(LauncherSearchPolicy.scoreEntryText(LauncherSearchPolicy.buildEntryRecord(entry({ name: "alpha beta" }), 0), "beta", ["beta"]), 560);
-        compare(LauncherSearchPolicy.scoreEntryText(LauncherSearchPolicy.buildEntryRecord(entry({ name: "Visual Studio Code" }), 0), "vsc", ["vsc"]), 550);
-        compare(LauncherSearchPolicy.scoreEntryText(LauncherSearchPolicy.buildEntryRecord(entry({ name: "firefox" }), 0), "frx", ["frx"]), 545);
-        compare(LauncherSearchPolicy.scoreEntryText(LauncherSearchPolicy.buildEntryRecord(entry({ name: "alpha" }), 0), "zzz", ["zzz"]), -1);
+        compare(LauncherSearchPolicy.scoreEntryText(LauncherSearchPolicy.buildEntryRecord(entry({ name: "alpha beta" })), "alpha", ["alpha"]), 590);
+        compare(LauncherSearchPolicy.scoreEntryText(LauncherSearchPolicy.buildEntryRecord(entry({ name: "alpha beta" })), "beta", ["beta"]), 560);
+        compare(LauncherSearchPolicy.scoreEntryText(LauncherSearchPolicy.buildEntryRecord(entry({ name: "Visual Studio Code" })), "vsc", ["vsc"]), 550);
+        compare(LauncherSearchPolicy.scoreEntryText(LauncherSearchPolicy.buildEntryRecord(entry({ name: "firefox" })), "frx", ["frx"]), 545);
+        compare(LauncherSearchPolicy.scoreEntryText(LauncherSearchPolicy.buildEntryRecord(entry({ name: "alpha" })), "zzz", ["zzz"]), -1);
 
-        const multiToken = LauncherSearchPolicy.buildEntryRecord(entry({ name: "alpha beta" }), 0);
+        const multiToken = LauncherSearchPolicy.buildEntryRecord(entry({ name: "alpha beta" }));
         compare(LauncherSearchPolicy.scoreEntryText(multiToken, "alpha beta", ["alpha", "beta"]), 1150);
         compare(LauncherSearchPolicy.scoreEntryText(multiToken, "alpha missing", ["alpha", "missing"]), -1);
         compare(LauncherSearchPolicy.scoreEntryText(multiToken, "", []), 0);
@@ -80,10 +79,9 @@ TestCase {
             comment: "Hidden comment",
             icon: "example-icon"
         });
-        const cached = LauncherSearchPolicy.buildEntryRecord(desktopEntry, 7);
+        const cached = LauncherSearchPolicy.buildEntryRecord(desktopEntry);
 
         compare(cached.key, "id:org.example.app.desktop");
-        compare(cached.sourceIndex, 7);
         verify(cached.entry === desktopEntry);
         verify(LauncherSearchPolicy.matchesCuration(cached, LauncherSearchPolicy.buildCurationLookup("org.example.app")));
         verify(LauncherSearchPolicy.matchesCuration(cached, LauncherSearchPolicy.buildCurationLookup(["ID:ORG.EXAMPLE.APP.DESKTOP"])));
@@ -92,9 +90,9 @@ TestCase {
         verify(LauncherSearchPolicy.matchesCuration(cached, LauncherSearchPolicy.buildCurationLookup(["example-icon"])));
         verify(!LauncherSearchPolicy.matchesCuration(cached, LauncherSearchPolicy.buildCurationLookup(["Hidden comment"])));
 
-        const duplicate = LauncherSearchPolicy.buildEntryRecord(entry({ id: "org.example.app.desktop", name: "Replacement" }), 8);
+        const duplicate = LauncherSearchPolicy.buildEntryRecord(entry({ id: "org.example.app.desktop", name: "Replacement" }));
         compare(duplicate.key, cached.key);
-        const metadata = LauncherSearchPolicy.buildEntryRecord(entry({ name: "No ID", genericName: "Tool", comment: "Comment", icon: "icon" }), 9);
+        const metadata = LauncherSearchPolicy.buildEntryRecord(entry({ name: "No ID", genericName: "Tool", comment: "Comment", icon: "icon" }));
         compare(metadata.key, "meta:no id|tool|comment|icon");
         verify(LauncherSearchPolicy.matchesCuration(metadata, LauncherSearchPolicy.buildCurationLookup(metadata.key)));
 
@@ -118,8 +116,8 @@ TestCase {
         verify(LauncherSearchPolicy.compareRanked(record({ lastLaunchSerial: 2 }), record({ lastLaunchSerial: 1 })) < 0);
         verify(LauncherSearchPolicy.compareRanked(record({ sortKey: "alpha" }), record({ sortKey: "beta" })) < 0);
 
-        const firstTie = record({ entry: { id: 1 }, sourceIndex: 3 });
-        const secondTie = record({ entry: { id: 2 }, sourceIndex: 4 });
+        const firstTie = record({ entry: { id: 1 } });
+        const secondTie = record({ entry: { id: 2 } });
         compare(LauncherSearchPolicy.compareRanked(firstTie, secondTie), 0);
         const ties = [firstTie, secondTie];
         ties.sort(LauncherSearchPolicy.compareRanked);
@@ -156,7 +154,6 @@ TestCase {
             randomState = randomState * 48271 % 2147483647;
             randomFixtures.push(record({
                 entry: { id: index },
-                sourceIndex: index,
                 score: randomState % 7,
                 textScore: Math.floor(randomState / 7) % 5,
                 boost: Math.floor(randomState / 35) % 3,

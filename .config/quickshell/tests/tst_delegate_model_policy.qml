@@ -13,7 +13,6 @@ TestCase {
         compare(inactiveValues.length, 0);
         verify(inactiveValues === DelegateModelPolicy.bluetoothDevices(false, values, true));
         verify(inactiveValues === DelegateModelPolicy.audioSinks(false, values));
-        verify(inactiveValues === DelegateModelPolicy.trayItemsWithStatus(false, values, "active"));
     }
 
     function test_bluetoothPartitioning() {
@@ -43,16 +42,5 @@ TestCase {
         compare(sinks.length, 2);
         verify(sinks[0] === firstSink);
         verify(sinks[1] === secondSink);
-    }
-
-    function test_trayStatusFiltering() {
-        const firstActive = { status: "active", id: 1 };
-        const passive = { status: "passive", id: 2 };
-        const secondActive = { status: "active", id: 3 };
-
-        const activeItems = DelegateModelPolicy.trayItemsWithStatus(true, [firstActive, passive, null, secondActive], "active");
-        compare(activeItems.length, 2);
-        verify(activeItems[0] === firstActive);
-        verify(activeItems[1] === secondActive);
     }
 }

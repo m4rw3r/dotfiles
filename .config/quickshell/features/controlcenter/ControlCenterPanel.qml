@@ -47,7 +47,6 @@ Item {
     width: root.implicitWidth
     implicitHeight: content.implicitHeight + Theme.insetMd * 2
     tone: Ui.UiSurface.Tone.PanelOverlay
-    outlined: false
     radius: Theme.radiusLg
     border.width: Theme.stroke
     border.color: Theme.borderStrong

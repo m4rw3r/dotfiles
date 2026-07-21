@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.features.controlcenter as ControlCenterFeature
 import qs.features.notifications as NotificationsFeature
-import "../../notifications/policies/NotificationHistoryPolicy.js" as NotificationHistoryPolicy
+import "../policies/NotificationHistoryPolicy.js" as NotificationHistoryPolicy
 
 Item {
   id: root

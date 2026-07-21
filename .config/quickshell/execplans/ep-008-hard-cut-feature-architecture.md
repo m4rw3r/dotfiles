@@ -31,6 +31,7 @@ Someone can see the result by opening the control center, launcher, tray, volume
 - [ ] Ask the user to perform the manual validation checklist and record their result.
 - [x] (2026-07-20T20:15:00Z) Updated this plan's living sections and `execplans/README.md` to Code complete with static evidence and explicit live-session/manual blockers.
 - [x] (2026-07-21T09:29:44Z) Corrected the post-cut battery boundary by moving UPower parsing from `ControlCenterPanel.qml` into a dedicated typed controller; 104-file lint and the aggregate suite pass, and the running service accepted the reload without new QML diagnostics.
+- [x] (2026-07-21T09:39:36Z) Corrected notification-history policy ownership by moving control-center branch and expansion-state policy out of the notifications feature; 104-file lint and the aggregate suite pass.
 
 ## Surprises & Discoveries
 
@@ -159,6 +160,10 @@ Someone can see the result by opening the control center, launcher, tray, volume
   Rationale: the panel must own presentation rather than parse a global system service. Battery status is independent from power-profile selection, while its read-only bindings have no commands, timers, or unload state that would justify a separate service/controller pair.
   Date/Author: 2026-07-21 / User and OpenCode
 
+- Decision: keep notification-history branch selection and expansion-map policy under `features/controlcenter/`.
+  Rationale: both consumers are control-center presentation objects. Moving the single-consumer policy to `core/` would create a false generic abstraction, while exposing it through `NotificationCenter` would make the notification facade own control-center delegate and expansion-state behavior.
+  Date/Author: 2026-07-21 / User and OpenCode
+
 ## Outcomes & Retrospective
 
 The source hard cut is code complete. Production now consists of the root composition entrypoints, shared `core/`, `theme/`, `icons/`, and enum-backed `ui/`, plus feature-owned graphs under `features/controlcenter`, `gallery`, `launcher`, `notifications`, `session`, `tray`, and `volume`. Every required target exists; every obsolete production path and source `qmldir` is gone; root `shell.qml` contains no `PanelWindow`; and finite versus interactive process ownership matches the plan.
@@ -168,6 +173,8 @@ Static acceptance in this sandbox is clean: the generated-module wrapper linted 
 The implementation remains **Code complete**, not Implemented. The sandbox cannot reach the already-running shell, Niri socket, user journal, or bare Git work tree, so it cannot honestly supply live-reload/IPC, normalized surface, resident snapshot/enum/command, theme-restoration, journal, Git-integrity, or manual evidence. Those checks and the user's manual report remain open. The only interface-level runbook deviation is the required `status` → `child_status` Zsh-local rename documented above; no compatibility adapter was added.
 
 A post-cut boundary review found that `ControlCenterPanel.qml` still parsed `UPower.displayDevice` directly. The follow-up adds `ControlCenterBatteryController.qml`, passes that typed controller through the facade, and leaves the panel dependent only on derived availability, percentage, charging, summary, and icon values. The 104-file lint passes, the aggregate suite remains 89 passed, 0 failed, and 14 expected plugin skips, and the already-running service loaded the change without a new QML diagnostic.
+
+The same review found that two control-center presentation objects imported `NotificationHistoryPolicy.js` from notification internals. The policy now lives under `features/controlcenter/policies/`, its consumers and focused test use the owning feature path, and the notification feature no longer exposes an implementation-only dependency. The 104-file lint passes and the aggregate suite remains 89 passed, 0 failed, and 14 expected plugin skips.
 
 ## Context and Orientation
 
@@ -252,6 +259,8 @@ At completion, production source is organized as follows. Files marked “new”
           NotificationHistoryPopover.qml
           SessionActionsPopover.qml
           WifiNetworksPopover.qml
+        policies/
+          NotificationHistoryPolicy.js
         services/
           BluetoothService.qml
           BrightnessService.qml
@@ -292,7 +301,6 @@ At completion, production source is organized as follows. Files marked “new”
           NotificationContentImage.qml
         policies/
           NotificationPolicy.js
-          NotificationHistoryPolicy.js
           NotificationPresentationPolicy.js   # new
           NotificationDeadlinePolicy.js       # new
           NotificationStorePolicy.js          # new
@@ -364,6 +372,7 @@ Control center moves and renames:
 - `ui/controls/HeroClock.qml` becomes `features/controlcenter/components/HeroClock.qml`.
 - `ui/patterns/HeroSheetPopover.qml` becomes `features/controlcenter/components/ControlCenterPopover.qml`.
 - `services/BluetoothService.qml`, `BrightnessService.qml`, `LightingService.qml`, `WifiService.qml`, and `WifiModelPolicy.js` move to `features/controlcenter/services/` with their filenames unchanged.
+- `NotificationHistoryPolicy.js` moves to `features/controlcenter/policies/`; it governs the control-center history presentation and expansion state.
 
 Launcher moves and renames:
 
@@ -374,7 +383,7 @@ Launcher moves and renames:
 Notification moves:
 
 - `NotificationCenter.qml` and `NotificationToastStack.qml` move to `features/notifications/` unchanged.
-- `NotificationPolicy.js` and `NotificationHistoryPolicy.js` move to `features/notifications/policies/`.
+- `NotificationPolicy.js` moves to `features/notifications/policies/`.
 - `ui/patterns/NotificationContentImage.qml` becomes `features/notifications/components/NotificationContentImage.qml`.
 
 Tray, session, volume, and gallery moves and renames:
@@ -1438,6 +1447,7 @@ Work from `/home/m4rw3r/.config/quickshell`.
          features/controlcenter/controllers/{ControlCenterSectionController,ControlCenterAudioController,ControlCenterBrightnessController,ControlCenterLightingController,ControlCenterWifiController,ControlCenterBluetoothController,ControlCenterProfileController,ControlCenterKeyboardController,ControlCenterPowerController,ControlCenterNotificationsController}.qml
          features/controlcenter/components/{ControlCenterSectionPopup,ControlCenterPopover,HeroClock,NotificationSummaryTile}.qml
          features/controlcenter/popovers/{AudioOutputsPopover,BluetoothDevicesPopover,NotificationHistoryPopover,SessionActionsPopover,WifiNetworksPopover}.qml
+         features/controlcenter/policies/NotificationHistoryPolicy.js
          features/controlcenter/services/{BluetoothService,BrightnessService,LightingService,WifiService,WifiModelProjection}.qml
          features/controlcenter/services/WifiModelPolicy.js
          features/gallery/{WidgetGalleryContent,WidgetGalleryWindow}.qml
@@ -1446,7 +1456,7 @@ Work from `/home/m4rw3r/.config/quickshell`.
          features/launcher/policies/LauncherSearchPolicy.js
          features/notifications/{NotificationCenter,NotificationLiveSource,NotificationStore,NotificationDeadlineController,NotificationActivationController,NotificationSoundController,NotificationToastSurface,NotificationToastStack}.qml
          features/notifications/components/NotificationContentImage.qml
-         features/notifications/policies/{NotificationPolicy,NotificationHistoryPolicy,NotificationPresentationPolicy,NotificationDeadlinePolicy,NotificationStorePolicy}.js
+         features/notifications/policies/{NotificationPolicy,NotificationPresentationPolicy,NotificationDeadlinePolicy,NotificationStorePolicy}.js
          features/session/{SessionActionController,SessionActionBanner,SessionActionSurface}.qml
          features/tray/{TrayStateController,TrayItemRegistry,TrayNativeMenu,TrayRail,TrayItemButton,TrayCompanion,TrayStandaloneSurface}.qml
          features/tray/policies/TrayStatePolicy.js
@@ -1752,6 +1762,7 @@ Record implementation evidence here as work proceeds:
 - Final lint result: `scripts/with-qml-modules qmllint -E` over 103 production/test QML files exited zero with zero diagnostics; Qt emitted the exact permitted import-path banner once per file. `scripts/check` exited zero.
 - Source ledgers/invariants: 106 required paths present, 32 obsolete paths absent, no source `qmldir`, no relative QML directory imports, no root `PanelWindow`, no broad popover controller, one notification `Timer`, enum-only selector bindings, and expected process ownership.
 - Post-cut battery-boundary correction: `scripts/check` linted 104 QML files with zero diagnostics and reported 89 passed, 0 failed, 14 allowed skips, and 0 blacklisted. The running `quickshell.service` logged `Reloading configuration` followed by `Configuration Loaded`; the only warnings were the existing generated `IpcHandler` notify-signal warnings.
+- Post-cut notification-history ownership correction: `scripts/check` linted 104 QML files with zero diagnostics and reported 89 passed, 0 failed, 14 allowed skips, and 0 blacklisted.
 - Final IPC and control-center unload evidence: blocked; no live user runtime is mounted in the execution sandbox.
 - Final Niri surface comparison: blocked; `NIRI_SOCKET` and the pre-cut surface matrix are unavailable in the execution sandbox.
 - Journal validation start file and timestamp: `/tmp/quickshell-ep008-validation-start`, `2026-07-20T19:20:29+00:00`; journal access is unavailable in the sandbox.
@@ -1770,3 +1781,5 @@ Record implementation evidence here as work proceeds:
 2026-07-20: Implemented the source hard cut and recorded code-complete static evidence. The execution sandbox lacks the live user session and bare Git repository, so runtime, surface, journal, resident-harness, Git, and manual acceptance remain explicitly open rather than inferred.
 
 2026-07-21: Revised after the post-cut architecture review found one remaining global service dependency in `ControlCenterPanel.qml`. Added the passive typed battery controller to the target tree and panel contract, recorded the normalized UPower percentage behavior and ownership decision, and captured clean aggregate and live-reload evidence.
+
+2026-07-21: Revised after the post-cut architecture review found control-center presentation importing a notification-internal policy. Moved the policy to the consuming feature, updated its focused test and architecture ledgers, and captured clean aggregate evidence.

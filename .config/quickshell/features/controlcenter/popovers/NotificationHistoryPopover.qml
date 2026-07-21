@@ -10,7 +10,7 @@ import qs.features.notifications.components as NotificationComponents
 import qs.theme
 import qs.ui.controls as Controls
 import qs.ui.primitives
-import "../../notifications/policies/NotificationHistoryPolicy.js" as NotificationHistoryPolicy
+import "../policies/NotificationHistoryPolicy.js" as NotificationHistoryPolicy
 
 Components.ControlCenterPopover {
   id: popover

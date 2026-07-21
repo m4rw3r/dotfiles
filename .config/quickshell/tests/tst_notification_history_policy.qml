@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../features/notifications/policies/NotificationHistoryPolicy.js" as NotificationHistoryPolicy
+import "../features/controlcenter/policies/NotificationHistoryPolicy.js" as NotificationHistoryPolicy
 
 TestCase {
     name: "NotificationHistoryPolicy"

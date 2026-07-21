@@ -3,12 +3,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell.Services.UPower
 import qs.core.processes as CoreProcesses
-import qs.features.controlcenter as ControlCenterFeature
+import qs.features.controlcenter.states as States
 
 Item {
   id: root
 
-  required property ControlCenterFeature.ControlCenterState persistentState
+  required property States.PowerProfileState profileState
   readonly property bool busy: command.pending
   readonly property string shortLabel: PowerProfiles.profile === PowerProfile.PowerSaver ? "Power Saver"
     : (PowerProfiles.profile === PowerProfile.Performance ? "Performance" : "Balanced")
@@ -29,7 +29,7 @@ Item {
       dividerVisible: false
     }
   ]
-  readonly property string error: persistentState.powerProfileError
+  readonly property string error: profileState.error
   readonly property int pendingOperationCount: command.pending ? 1 : 0
   readonly property bool readyToUnload: !command.pending && !command.running
 
@@ -40,7 +40,7 @@ Item {
   }
 
   function selectProfile(profile: int): void {
-    persistentState.setPowerProfileError("");
+    profileState.setError("");
     command.execute(["z13ctl", "profile", "--set", commandValue(profile)]);
   }
 
@@ -48,8 +48,8 @@ Item {
     id: command
     onCompleted: (generation, exitCode, exitStatus, stdoutText, stderrText) => {
       const error = String(stderrText || "").trim();
-      root.persistentState.setPowerProfileError(exitCode === 0 ? "" : (error || "Unable to change the power profile."));
+      root.profileState.setError(exitCode === 0 ? "" : (error || "Unable to change the power profile."));
     }
-    onStartFailed: generation => root.persistentState.setPowerProfileError("Unable to change the power profile.")
+    onStartFailed: generation => root.profileState.setError("Unable to change the power profile.")
   }
 }

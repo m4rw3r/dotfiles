@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import qs.features.controlcenter as ControlCenterFeature
+import qs.features.controlcenter.states as States
 import qs.features.notifications as NotificationsFeature
 import "../policies/NotificationHistoryPolicy.js" as NotificationHistoryPolicy
 
@@ -9,7 +9,7 @@ Item {
   id: root
 
   required property NotificationsFeature.NotificationCenter center
-  required property ControlCenterFeature.ControlCenterState persistentState
+  required property States.NotificationHistoryState historyState
   required property bool open
   readonly property int revision: center.revision
   readonly property int notificationCount: center.trackedCount
@@ -20,7 +20,7 @@ Item {
   readonly property var groups: center.groupedEntries
   readonly property var footerEntry: center.footerEntry
   readonly property bool readyToUnload: !readTimer.running
-  readonly property var expandedGroups: persistentState.expandedNotificationGroups
+  readonly property var expandedGroups: historyState.expandedGroups
   property var expandedActions: ({})
 
   function appLabel(entry: var): string { return center.appLabel(entry); }
@@ -51,7 +51,7 @@ Item {
 
     const nextGroups = NotificationHistoryPolicy.pruneBooleanState(expandedGroups, validGroups);
     if (!NotificationHistoryPolicy.booleanMapsEqual(expandedGroups, nextGroups))
-      persistentState.setExpandedNotificationGroups(nextGroups);
+      historyState.setExpandedGroups(nextGroups);
     const nextActions = NotificationHistoryPolicy.pruneBooleanState(expandedActions, validActions);
     if (!NotificationHistoryPolicy.booleanMapsEqual(expandedActions, nextActions))
       expandedActions = nextActions;
@@ -62,14 +62,14 @@ Item {
   function toggleGroup(groupKey: string): void {
     const state = Object.assign({}, expandedGroups);
     state[groupKey] = !state[groupKey];
-    persistentState.setExpandedNotificationGroups(state);
+    historyState.setExpandedGroups(state);
   }
 
   function clearGroup(groupKey: string): void {
     center.forgetGroup(groupKey);
     const state = Object.assign({}, expandedGroups);
     delete state[groupKey];
-    persistentState.setExpandedNotificationGroups(state);
+    historyState.setExpandedGroups(state);
   }
 
   function isActionExpanded(uid: int): bool {

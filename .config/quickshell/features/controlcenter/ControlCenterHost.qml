@@ -15,7 +15,7 @@ Scope {
   required property NotificationsFeature.NotificationCenter notificationCenter
   required property SessionFeature.SessionActionController sessionActions
   required property TrayFeature.TrayStateController trayState
-  required property ControlCenterState persistentState
+  required property ControlCenterState residentState
 
   readonly property int pendingOperationCount: surface.controlCenter.pendingOperationCount
   readonly property bool readyToUnload: !panelOpen
@@ -87,7 +87,7 @@ Scope {
     notificationCenter: root.notificationCenter
     sessionActions: root.sessionActions
     trayState: root.trayState
-    persistentState: root.persistentState
+    residentState: root.residentState
     onVisibleChanged: {
       if (visible)
         root.requestFocus();

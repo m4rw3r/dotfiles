@@ -13,7 +13,7 @@ FocusScope {
   required property PwNode audioSink
   required property NotificationsFeature.NotificationCenter notificationCenter
   required property SessionFeature.SessionActionController sessionActions
-  required property ControlCenterState persistentState
+  required property ControlCenterState residentState
   required property Item popupHost
   required property bool panelOpen
   required property bool trayExpanded
@@ -171,16 +171,12 @@ FocusScope {
 
   Controllers.ControlCenterProfileController {
     id: profile
-    // qmllint disable incompatible-type
-    persistentState: root.persistentState
-    // qmllint enable incompatible-type
+    profileState: root.residentState.powerProfile
   }
 
   Controllers.ControlCenterKeyboardController {
     id: keyboard
-    // qmllint disable incompatible-type
-    persistentState: root.persistentState
-    // qmllint enable incompatible-type
+    keyboardState: root.residentState.keyboard
     onHardwareRefreshRequested: {
       brightness.refresh();
       lighting.refresh();
@@ -196,9 +192,7 @@ FocusScope {
   Controllers.ControlCenterNotificationsController {
     id: notifications
     center: root.notificationCenter
-    // qmllint disable incompatible-type
-    persistentState: root.persistentState
-    // qmllint enable incompatible-type
+    historyState: root.residentState.notificationHistory
     open: sections.currentSection === Controllers.ControlCenterSectionController.Section.Notifications
   }
 

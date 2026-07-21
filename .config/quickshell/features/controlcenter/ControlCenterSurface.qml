@@ -18,7 +18,7 @@ PanelWindow {
   required property NotificationsFeature.NotificationCenter notificationCenter
   required property SessionFeature.SessionActionController sessionActions
   required property TrayFeature.TrayStateController trayState
-  required property ControlCenterState persistentState
+  required property ControlCenterState residentState
   readonly property ControlCenter controlCenter: facade
   readonly property bool nativeMenuOpen: companionTray.nativeMenuOpen
   readonly property bool nativeMenuClosePending: companionTray.nativeMenuClosePending
@@ -61,7 +61,7 @@ PanelWindow {
     popupHost: popupLayer
     notificationCenter: root.notificationCenter
     sessionActions: root.sessionActions
-    persistentState: root.persistentState
+    residentState: root.residentState
     trayExpanded: root.trayState.mode === TrayFeature.TrayStateController.Mode.Expanded
     trayNeedsAttention: root.trayState.hasAttention
     anchors.top: parent.top

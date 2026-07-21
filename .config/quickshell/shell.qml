@@ -157,7 +157,7 @@ ShellRoot {
       notificationCenter: notifications
       sessionActions: sessionActions
       trayState: trayState
-      persistentState: controlCenterState
+      residentState: controlCenterState
       onCloseRequested: root.closeControlCenter()
       onSessionActionRequested: action => root.runControlCenterSessionAction(action)
       onReleaseRequested: root.controlCenterKeepAlive = false

@@ -12,21 +12,30 @@ PanelWindow {
   required property bool open
   signal dismissRequested()
 
-  visible: open
+  visible: presentation.presentationVisible
   anchors { left: true; right: true; top: true; bottom: true }
   exclusionMode: ExclusionMode.Ignore
   aboveWindows: true
   color: "transparent"
-  mask: Region { width: root.width; height: root.height }
+  mask: Region {
+    width: root.open ? root.width : 0
+    height: root.open ? root.height : 0
+  }
   WlrLayershell.layer: WlrLayer.Top
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
   WlrLayershell.namespace: "quickshell-control-center-backdrop"
 
-  Ui.UiScrim {
+  ControlCenterPresentation {
+    id: presentation
+    active: root.open
     anchors.fill: parent
-    MouseArea {
+
+    Ui.UiScrim {
       anchors.fill: parent
-      onClicked: root.dismissRequested()
+      MouseArea {
+        anchors.fill: parent
+        onClicked: root.dismissRequested()
+      }
     }
   }
 }

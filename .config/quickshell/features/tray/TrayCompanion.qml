@@ -9,6 +9,7 @@ Item {
   required property TrayStateController stateController
   required property QsWindow window
   required property bool panelOpen
+  required property bool presentationSettled
   readonly property bool nativeMenuOpen: nativeMenu.open
   readonly property bool nativeMenuClosePending: nativeMenu.closePending
 
@@ -25,6 +26,7 @@ Item {
   TrayNativeMenu {
     id: nativeMenu
     window: root.window
+    activationEnabled: root.panelOpen && root.presentationSettled && !rail.introRunning
   }
 
   TrayRail {

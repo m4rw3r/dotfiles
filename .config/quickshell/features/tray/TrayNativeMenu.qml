@@ -9,11 +9,12 @@ Item {
 
   required property QsWindow window
   readonly property bool open: menuAnchor.visible
+  property bool activationEnabled: true
   property bool closePending: false
 
   function show(item: SystemTrayItem, anchorItem: Item): void {
     // qmllint disable unresolved-type
-    if (!item || !item.hasMenu || !item.menu || !window || !window.visible || !window.contentItem || !anchorItem)
+    if (!activationEnabled || !item || !item.hasMenu || !item.menu || !window || !window.visible || !window.contentItem || !anchorItem)
       return;
 
     close();

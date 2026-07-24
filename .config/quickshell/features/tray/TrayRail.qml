@@ -15,6 +15,7 @@ FocusScope {
   required property bool forcedVisible
   required property bool delegateModelActive
   readonly property bool expanded: mode === TrayStateController.Mode.Expanded
+  readonly property bool introRunning: introAnimation.running
   property bool showPassive: false
   readonly property bool showPlaceholder: !items.hasItems || (forcedVisible && !items.hasAttention && !expanded)
   property real offsetX: 0

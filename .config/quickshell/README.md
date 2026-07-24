@@ -104,7 +104,7 @@ qs ipc call tray toggle
 
 ## Control-center lifecycle
 
-The complete control-center graph is created synchronously on demand. Closing hides both surfaces immediately, commits staged audio/brightness values, stops scans and discovery, closes native tray menus against their valid parent, and retains the graph only until commands and follow-up work settle. Notification group expansion and command completion messages can survive reconstruction; passwords, popup selection, confirmation state, and staged values do not.
+The complete control-center graph is created synchronously on demand. Closing immediately releases pointer and keyboard interaction, commits staged audio/brightness values, stops scans and discovery, and closes native tray menus against their valid parent. The two surfaces remain mapped only through their exit animations, and the graph is retained until animations, commands, and follow-up work settle. Notification group expansion and command completion messages can survive reconstruction; passwords, popup selection, confirmation state, and staged values do not.
 
 ```bash
 qs ipc call ui controlCenterLoaded
@@ -132,4 +132,4 @@ Run the complete lint and test suite with:
 ./scripts/check
 ```
 
-Stock Qt tools are invoked through `scripts/with-qml-modules`, which generates temporary out-of-tree manifests and leaves the source tree manifest-free. The fast `qmltestrunner` suite covers plugin-independent policy code without skips; `scripts/check-integration` runs 14 plugin-dependent scenarios inside Quickshell, and `scripts/check` requires both passes.
+Stock Qt tools are invoked through `scripts/with-qml-modules`, which generates temporary out-of-tree manifests and leaves the source tree manifest-free. The fast `qmltestrunner` suite covers plugin-independent policy code without skips; `scripts/check-integration` runs 16 plugin-dependent scenarios inside Quickshell, and `scripts/check` requires both passes.

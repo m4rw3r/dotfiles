@@ -1,0 +1,159 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Window
+import Quickshell
+import qs.core.processes as CoreProcesses
+import qs.features.controlcenter as ControlCenterFeature
+import qs.features.volume as VolumeFeature
+
+ShellRoot {
+  id: root
+
+  readonly property var specifications: [
+    {
+      source: Quickshell.shellPath("tests/integration/case_tracked_process.qml"),
+      properties: { subjectComponent: trackedProcessSubject },
+      testCount: 3
+    },
+    {
+      source: Quickshell.shellPath("tests/integration/case_tracked_command.qml"),
+      properties: { subjectComponent: trackedCommandSubject },
+      testCount: 4
+    },
+    {
+      source: Quickshell.shellPath("tests/integration/case_volume_overlay.qml"),
+      properties: { subjectComponent: volumeOverlaySubject },
+      testCount: 2
+    },
+    {
+      source: Quickshell.shellPath("tests/integration/case_control_center_presentation.qml"),
+      properties: { subjectComponent: controlCenterPresentationSubject },
+      testCount: 2
+    },
+    { source: Quickshell.shellPath("tests/integration/case_theme_enums.qml"), properties: {}, testCount: 5 }
+  ]
+  readonly property int expectedTestCount: 16
+  property int completedCaseCount: 0
+  property int observedPassCount: 0
+  property int observedFailCount: 0
+  property int observedSkipCount: 0
+  property bool reported: false
+
+  function fail(message: string): void {
+    if (reported)
+      return;
+    reported = true;
+    console.error(`QS_INTEGRATION_RESULT: FAIL ${message}`);
+    Qt.quit();
+  }
+
+  function report(): void {
+    if (reported)
+      return;
+
+    const observedTestCount = observedPassCount + observedFailCount + observedSkipCount - specifications.length;
+    const passed = completedCaseCount === specifications.length
+      && observedTestCount === expectedTestCount
+      && observedFailCount === 0
+      && observedSkipCount === 0;
+    reported = true;
+    const status = passed ? "PASS" : "FAIL";
+    console.warn(`QS_INTEGRATION_RESULT: ${status} tests=${observedTestCount} failures=${observedFailCount} skips=${observedSkipCount}`);
+    Qt.quit();
+  }
+
+  function attachDiagnostics(testCase: var): void {
+    const results = testCase.qtest_results;
+    let previousFunction = "";
+    let previousFailCount = 0;
+    let previousSkipCount = 0;
+    results.functionNameChanged.connect(function () {
+      if (results.failCount > previousFailCount)
+        console.error(`QS_INTEGRATION_CASE: FAIL ${testCase.name}::${previousFunction}`);
+      if (results.skipCount > previousSkipCount)
+        console.error(`QS_INTEGRATION_CASE: SKIP ${testCase.name}::${previousFunction}`);
+      previousFailCount = results.failCount;
+      previousSkipCount = results.skipCount;
+      previousFunction = results.functionName;
+    });
+  }
+
+  function loadTest(specification: var): void {
+    const component = Qt.createComponent(specification.source, Component.PreferSynchronous);
+    if (component.status !== Component.Ready) {
+      fail(`unable to load ${specification.source}: ${component.errorString()}`);
+      return;
+    }
+
+    const testCase = component.createObject(testHost, specification.properties);
+    if (!testCase) {
+      fail(`unable to create ${specification.source}: ${component.errorString()}`);
+      return;
+    }
+
+    attachDiagnostics(testCase);
+    testCase.completedChanged.connect(function () {
+      if (!testCase.completed)
+        return;
+
+      const results = testCase.qtest_results;
+      root.observedPassCount += Number(results.passCount);
+      root.observedFailCount += Number(results.failCount) + (results.failed ? 1 : 0);
+      root.observedSkipCount += Number(results.skipCount) + (results.skipped ? 1 : 0);
+      root.completedCaseCount += 1;
+      if (root.completedCaseCount === root.specifications.length)
+        root.report();
+    });
+  }
+
+  Component {
+    id: trackedProcessSubject
+    CoreProcesses.TrackedProcess {}
+  }
+
+  Component {
+    id: trackedCommandSubject
+    CoreProcesses.TrackedCommand {}
+  }
+
+  Component {
+    id: volumeOverlaySubject
+    VolumeFeature.VolumeOverlayContent {}
+  }
+
+  Component {
+    id: controlCenterPresentationSubject
+    ControlCenterFeature.ControlCenterPresentation {}
+  }
+
+  Component.onCompleted: {
+    let declaredTestCount = 0;
+    for (let index = 0; index < specifications.length; index += 1)
+      declaredTestCount += Number(specifications[index].testCount);
+    if (declaredTestCount !== expectedTestCount) {
+      fail(`declared test count ${declaredTestCount} != ${expectedTestCount}`);
+      return;
+    }
+
+    for (let index = 0; index < specifications.length; index += 1)
+      loadTest(specifications[index]);
+  }
+
+  Window {
+    visible: false
+    width: 1
+    height: 1
+
+    Item {
+      id: testHost
+      anchors.fill: parent
+    }
+  }
+
+  Timer {
+    interval: 20000
+    running: true
+    onTriggered: root.fail(`timeout after ${root.completedCaseCount}/${root.specifications.length} cases`)
+  }
+}

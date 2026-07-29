@@ -20,6 +20,7 @@ The feature remains part of the existing Quickshell process and `features/window
 - [x] (2026-07-29T14:11:35Z) Repositioned the Overview card beneath the centered focused-workspace rectangle after direct visual feedback showed the output-bottom position was too low.
 - [x] (2026-07-29T14:16:56Z) Confirmed from the user's live screenshot that the focused tile ends near physical `y=938` and the card begins near `y=962`, matching the intended 16-logical-pixel gap after output scaling.
 - [x] (2026-07-29T14:20:31Z) Centered the card in Niri's inter-workspace Overview gap after a second screenshot showed its lower edge overlapping the next workspace.
+- [x] (2026-07-29T14:25:17Z) Reduced only the Overview card to roughly 40 logical pixels high so it fits comfortably inside the approximately 46-pixel inter-workspace gap.
 - [ ] Complete remaining live acceptance (completed: natural reload, real Overview open/close, target-output overlay mapping, keyboard interactivity `None`, immediate idle unmapping, and no transient OSD overlap; remaining: direct title/icon observation during navigation, selected-window close, pointer pass-through, reconnect, and multi-output hardware).
 
 ## Surprises & Discoveries
@@ -79,6 +80,10 @@ The feature remains part of the existing Quickshell process and `features/window
   Rationale: direct visual feedback showed the fixed offset pushed the card's lower edge over the following workspace. Mirroring Niri's `height * 0.1 * zoom` gap formula moves the card up about 19 logical pixels and balances any unavoidable overlap when the card is slightly taller than the gap.
   Date/Author: 2026-07-29 / User and OpenCode
 
+- Decision: make shared card dimensions configurable and use a compact Overview variant.
+  Rationale: the transient OSD already has the desired size, while the Overview gap is narrower than its 52-pixel card. A tokenized 32-pixel icon, four-pixel vertical padding, eight-pixel content gap, and 400-pixel title cap reduce the Overview card to about 40 pixels without duplicating its visual component.
+  Date/Author: 2026-07-29 / User and OpenCode
+
 ## Outcomes & Retrospective
 
 The implementation is Code complete. One resident Niri socket now maintains copied window and workspace maps; a shared compact identity card appears persistently on the selected workspace's output during Overview, and the transient focus OSD is blocked for the same interval. Automated validation is clean, natural reload succeeded, and live layer inspection proved the Overview namespace maps alone as an input-free overlay and unmaps on close. Direct visual navigation, close-window, pointer, reconnect, and multi-output observations remain before marking the plan Implemented.
@@ -99,7 +104,7 @@ The controller stores `overviewOpen`, `windowsById`, `focusedWindowId`, and copi
 
 Add `tests/integration/case_niri_overview_controller.qml`. Cover complete replication, copied incremental updates, selected-window closure, workspace active-window navigation, Overview visibility, unknown/malformed input, icon/text fallbacks, aliases, and target-screen selection. Register seven behaviors and a socket-disabled subject in `integration.qml`, then update `scripts/check-integration` to 30 total behaviors.
 
-Extract `features/windowosd/WindowIdentityCard.qml` from `WindowOverlayContent.qml`. The shared card accepts only `title` and a resolved `iconSource`; it retains the current compact translucent styling. `WindowOverlayContent.qml` keeps all current animation properties and resolves its application ID through the existing `IconResolver` before passing values to the card.
+Extract `features/windowosd/WindowIdentityCard.qml` from `WindowOverlayContent.qml`. The shared card accepts `title`, a resolved `iconSource`, and optional dimension overrides; its defaults retain the transient OSD's compact translucent styling. `WindowOverlayContent.qml` keeps all current animation properties and default card dimensions. The Overview surface uses smaller icon, padding, spacing, and title-cap values so it fits inside Niri's inter-workspace gap.
 
 Add `features/windowosd/OverviewOverlaySurface.qml` with `Variants` over `Quickshell.screens`. Each delegate is a bottom-anchored, overlay-layer `PanelWindow` with ignored exclusion, no keyboard focus, and an empty input region. It is visible only for the controller's target screen while `overviewOpen` and `focusedWindow` are both present. Compute its bottom inset from output height, configured Overview zoom, and Niri's `0.1` workspace-gap ratio so the card is centered between the focused and following workspaces. It uses namespace `quickshell-overview-window-osd` and the shared card without an exit animation.
 
@@ -181,7 +186,7 @@ The user's post-adjustment screenshot shows the card immediately below the cente
     function handleEvent(event: var): void
     function resetState(): void
 
-`WindowIdentityCard.qml` must accept `title` and `iconSource`. `OverviewOverlaySurface.qml` must require a `NiriOverviewController` and use namespace `quickshell-overview-window-osd`.
+`WindowIdentityCard.qml` must accept `title`, `iconSource`, `iconSize`, padding, spacing, and title-width-cap properties. `OverviewOverlaySurface.qml` must require a `NiriOverviewController` and use namespace `quickshell-overview-window-osd`.
 
 Dependencies remain limited to installed QtQuick, Quickshell, `Quickshell.Io`, `Quickshell.Wayland`, `Quickshell.Widgets`, and existing local theme/icon modules.
 
@@ -192,3 +197,5 @@ Revision note, 2026-07-29: Implementation completed through automated, natural-r
 Revision note, 2026-07-29: Direct visual feedback moved the card from the output edge to 16 logical pixels below Niri's centered 0.5-zoom focused-workspace rectangle; the plan records the tiled-window geometry limitation that shaped this placement.
 
 Revision note, 2026-07-29: A second screenshot showed the fixed offset overlapping the next workspace, so placement now mirrors Niri's inter-workspace gap calculation and centers the card within it.
+
+Revision note, 2026-07-29: The shared card now exposes dimension overrides, allowing a roughly 40-pixel-high Overview variant while preserving the transient OSD's established size.

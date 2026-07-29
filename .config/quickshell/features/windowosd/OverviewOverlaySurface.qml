@@ -51,6 +51,10 @@ Variants {
 
       title: variants.controller.title
       iconSource: variants.controller.iconSource
+      iconSize: Theme.iconGlyphLg
+      verticalPadding: Theme.nudge
+      contentSpacing: Theme.gapXs
+      titleWidthCap: 400
       anchors.horizontalCenter: parent.horizontalCenter
       anchors.bottom: parent.bottom
       anchors.bottomMargin: window.cardBottomMargin

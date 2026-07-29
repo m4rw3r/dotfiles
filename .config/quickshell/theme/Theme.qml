@@ -124,6 +124,7 @@ Singleton {
 
   readonly property int iconGlyphSm: 16
   readonly property int iconGlyphMd: 24
+  readonly property int iconGlyphLg: 32
 
   readonly property int controlSm: 36
   readonly property int controlMd: 44

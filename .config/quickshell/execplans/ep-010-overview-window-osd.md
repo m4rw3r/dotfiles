@@ -21,6 +21,8 @@ The feature remains part of the existing Quickshell process and `features/window
 - [x] (2026-07-29T14:16:56Z) Confirmed from the user's live screenshot that the focused tile ends near physical `y=938` and the card begins near `y=962`, matching the intended 16-logical-pixel gap after output scaling.
 - [x] (2026-07-29T14:20:31Z) Centered the card in Niri's inter-workspace Overview gap after a second screenshot showed its lower edge overlapping the next workspace.
 - [x] (2026-07-29T14:25:17Z) Reduced only the Overview card to roughly 40 logical pixels high so it fits comfortably inside the approximately 46-pixel inter-workspace gap.
+- [x] (2026-07-29T15:12:37Z) Added a restrained 120-millisecond fade-and-scale entry animation while preserving immediate unmapping when Overview closes.
+- [x] (2026-07-29T15:17:33Z) Replaced entry scaling with a 12-logical-pixel upward slide from below while retaining the 120-millisecond fade.
 - [ ] Complete remaining live acceptance (completed: natural reload, real Overview open/close, target-output overlay mapping, keyboard interactivity `None`, immediate idle unmapping, and no transient OSD overlap; remaining: direct title/icon observation during navigation, selected-window close, pointer pass-through, reconnect, and multi-output hardware).
 
 ## Surprises & Discoveries
@@ -84,6 +86,14 @@ The feature remains part of the existing Quickshell process and `features/window
   Rationale: the transient OSD already has the desired size, while the Overview gap is narrower than its 52-pixel card. A tokenized 32-pixel icon, four-pixel vertical padding, eight-pixel content gap, and 400-pixel title cap reduce the Overview card to about 40 pixels without duplicating its visual component.
   Date/Author: 2026-07-29 / User and OpenCode
 
+- Decision: animate only Overview-card entry with opacity and a four-percent scale change.
+  Rationale: a 120-millisecond `0.96` to `1.0` scale plus fade softens initial mapping without distracting motion. Keeping the surface visibility bound directly to Overview state preserves immediate exit and strict Overview-only visibility.
+  Date/Author: 2026-07-29 / User and OpenCode
+
+- Decision: supersede entry scaling with a short upward slide from below.
+  Rationale: fading while translating from a 12-logical-pixel downward offset communicates where the card enters more clearly than scaling, while the 120-millisecond duration remains subtle.
+  Date/Author: 2026-07-29 / User and OpenCode
+
 ## Outcomes & Retrospective
 
 The implementation is Code complete. One resident Niri socket now maintains copied window and workspace maps; a shared compact identity card appears persistently on the selected workspace's output during Overview, and the transient focus OSD is blocked for the same interval. Automated validation is clean, natural reload succeeded, and live layer inspection proved the Overview namespace maps alone as an input-free overlay and unmaps on close. Direct visual navigation, close-window, pointer, reconnect, and multi-output observations remain before marking the plan Implemented.
@@ -106,7 +116,7 @@ Add `tests/integration/case_niri_overview_controller.qml`. Cover complete replic
 
 Extract `features/windowosd/WindowIdentityCard.qml` from `WindowOverlayContent.qml`. The shared card accepts `title`, a resolved `iconSource`, and optional dimension overrides; its defaults retain the transient OSD's compact translucent styling. `WindowOverlayContent.qml` keeps all current animation properties and default card dimensions. The Overview surface uses smaller icon, padding, spacing, and title-cap values so it fits inside Niri's inter-workspace gap.
 
-Add `features/windowosd/OverviewOverlaySurface.qml` with `Variants` over `Quickshell.screens`. Each delegate is a bottom-anchored, overlay-layer `PanelWindow` with ignored exclusion, no keyboard focus, and an empty input region. It is visible only for the controller's target screen while `overviewOpen` and `focusedWindow` are both present. Compute its bottom inset from output height, configured Overview zoom, and Niri's `0.1` workspace-gap ratio so the card is centered between the focused and following workspaces. It uses namespace `quickshell-overview-window-osd` and the shared card without an exit animation.
+Add `features/windowosd/OverviewOverlaySurface.qml` with `Variants` over `Quickshell.screens`. Each delegate is a bottom-anchored, overlay-layer `PanelWindow` with ignored exclusion, no keyboard focus, and an empty input region. It is visible only for the controller's target screen while `overviewOpen` and `focusedWindow` are both present. Compute its bottom inset from output height, configured Overview zoom, and Niri's `0.1` workspace-gap ratio so the card is centered between the focused and following workspaces. Animate entry over `Theme.motionFast` by fading while translating upward from a `Theme.gapSm` downward offset, but retain immediate unmapping on exit. It uses namespace `quickshell-overview-window-osd`.
 
 Modify `shell.qml` to create one `NiriOverviewController`, add `overviewController.overviewOpen` to the transient controller's blocker expression, and instantiate `OverviewOverlaySurface`. Update `README.md`, this plan, and `execplans/README.md`. Do not create `niri-overview/shell.qml` or modify Niri configuration.
 
@@ -199,3 +209,7 @@ Revision note, 2026-07-29: Direct visual feedback moved the card from the output
 Revision note, 2026-07-29: A second screenshot showed the fixed offset overlapping the next workspace, so placement now mirrors Niri's inter-workspace gap calculation and centers the card within it.
 
 Revision note, 2026-07-29: The shared card now exposes dimension overrides, allowing a roughly 40-pixel-high Overview variant while preserving the transient OSD's established size.
+
+Revision note, 2026-07-29: Overview-card mapping now uses a short fade-and-scale entry animation; exit remains immediate to preserve Overview-only visibility.
+
+Revision note, 2026-07-29: Entry scaling was replaced by a 12-logical-pixel upward slide from below while preserving the short fade and immediate exit.

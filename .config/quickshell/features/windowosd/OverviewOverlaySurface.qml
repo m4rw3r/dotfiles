@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 
+import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.theme
@@ -55,9 +56,29 @@ Variants {
       verticalPadding: Theme.nudge
       contentSpacing: Theme.gapXs
       titleWidthCap: 400
+      property real revealOffsetY: variants.controller.showing ? 0 : Theme.gapSm
+      opacity: variants.controller.showing ? 1 : 0
       anchors.horizontalCenter: parent.horizontalCenter
       anchors.bottom: parent.bottom
       anchors.bottomMargin: window.cardBottomMargin
+
+      transform: Translate {
+        y: card.revealOffsetY
+      }
+
+      Behavior on opacity {
+        NumberAnimation {
+          duration: Theme.motionFast
+          easing.type: Easing.OutCubic
+        }
+      }
+
+      Behavior on revealOffsetY {
+        NumberAnimation {
+          duration: Theme.motionFast
+          easing.type: Easing.OutCubic
+        }
+      }
     }
   }
   // qmllint enable uncreatable-type

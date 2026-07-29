@@ -10,6 +10,7 @@ import qs.features.notifications as NotificationsFeature
 import qs.features.session as SessionFeature
 import qs.features.tray as TrayFeature
 import qs.features.volume as VolumeFeature
+import qs.features.windowosd as WindowOsdFeature
 import qs.theme
 
 ShellRoot {
@@ -78,6 +79,11 @@ ShellRoot {
     overlayBlocked: root.activeOverlay !== ""
   }
 
+  WindowOsdFeature.WindowOverlayController {
+    id: windowOverlayController
+    overlayBlocked: root.activeOverlay !== ""
+  }
+
   LauncherFeature.Launcher {
     id: launcher
     onLauncherOpening: root.beginLauncherOverlay()
@@ -108,6 +114,10 @@ ShellRoot {
   VolumeFeature.VolumeOverlaySurface {
     id: volumeSurface
     controller: volumeOverlayController
+  }
+
+  WindowOsdFeature.WindowOverlaySurface {
+    controller: windowOverlayController
   }
 
   IpcHandler {

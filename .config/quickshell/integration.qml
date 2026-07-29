@@ -6,6 +6,7 @@ import Quickshell
 import qs.core.processes as CoreProcesses
 import qs.features.controlcenter as ControlCenterFeature
 import qs.features.volume as VolumeFeature
+import qs.features.windowosd as WindowOsdFeature
 
 ShellRoot {
   id: root
@@ -27,13 +28,23 @@ ShellRoot {
       testCount: 2
     },
     {
+      source: Quickshell.shellPath("tests/integration/case_window_overlay_controller.qml"),
+      properties: { subjectComponent: windowOverlayControllerSubject },
+      testCount: 5
+    },
+    {
+      source: Quickshell.shellPath("tests/integration/case_window_overlay.qml"),
+      properties: { subjectComponent: windowOverlaySubject },
+      testCount: 2
+    },
+    {
       source: Quickshell.shellPath("tests/integration/case_control_center_presentation.qml"),
       properties: { subjectComponent: controlCenterPresentationSubject },
       testCount: 2
     },
     { source: Quickshell.shellPath("tests/integration/case_theme_enums.qml"), properties: {}, testCount: 5 }
   ]
-  readonly property int expectedTestCount: 16
+  readonly property int expectedTestCount: 23
   property int completedCaseCount: 0
   property int observedPassCount: 0
   property int observedFailCount: 0
@@ -120,6 +131,16 @@ ShellRoot {
   Component {
     id: volumeOverlaySubject
     VolumeFeature.VolumeOverlayContent {}
+  }
+
+  Component {
+    id: windowOverlayControllerSubject
+    WindowOsdFeature.WindowOverlayController {}
+  }
+
+  Component {
+    id: windowOverlaySubject
+    WindowOsdFeature.WindowOverlayContent {}
   }
 
   Component {

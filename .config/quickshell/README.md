@@ -1,6 +1,6 @@
 # Quickshell Config
 
-Quickshell desktop shell with launcher, control-center, notification, tray, volume, and session-action surfaces, plus a standalone widget gallery.
+Quickshell desktop shell with launcher, control-center, notification, tray, volume, session-action, and window-focus OSD surfaces, plus a standalone widget gallery.
 
 ## What it does
 
@@ -9,6 +9,7 @@ Quickshell desktop shell with launcher, control-center, notification, tray, volu
 - Hidden-on-demand system tray rail with attention peek and control-center companion modes
 - Notification toasts and grouped history with replacement updates, actions, and bounded content images
 - Resident volume and session-action controllers with feature-owned surfaces
+- Bottom-center window-focus OSD with application icons and titles
 - Standalone gallery for shared UI and gallery-only examples
 - IPC handlers for keybindings and scripts
 
@@ -22,6 +23,7 @@ Quickshell desktop shell with launcher, control-center, notification, tray, volu
 - `features/tray/` — resident item registry/state plus standalone and companion presentations
 - `features/session/` — canonical session actions and banner surface
 - `features/volume/` — resident PipeWire controller, animated content, and volume surface
+- `features/windowosd/` — resident focus observer, animated content, and per-output OSD surfaces
 - `features/gallery/` — standalone gallery and examples that are not production UI APIs
 
 Cross-feature process and model infrastructure lives under `core/`. Shared enum-backed primitives, controls, and patterns remain under `ui/`; theme names and persisted theme state remain strings under `theme/`. Cross-directory QML uses Quickshell's `qs.*` imports, with no source `qmldir` manifests.
@@ -124,6 +126,14 @@ Closed idle output is `false` and `0`.
 - Replacement generations do not replay sound or change read state.
 - Activation validates Niri window IDs before focus and falls back to the primary action.
 
+## Window-focus OSD behavior
+
+- Every focused-toplevel change briefly shows the destination window's icon and title on its output.
+- The first focus observed during shell startup or reload is snapshotted without showing stale feedback.
+- Launcher and control-center overlays suppress the OSD; closing them does not reveal hidden focus changes.
+- The OSD observes Niri's compositor focus signal directly, so keyboard, pointer, touchpad, and application-driven focus changes need no binding wrappers.
+- The noninteractive overlay remains visible above fullscreen content and unmaps after its exit animation.
+
 ## Validation
 
 Run the complete lint and test suite with:
@@ -132,4 +142,4 @@ Run the complete lint and test suite with:
 ./scripts/check
 ```
 
-Stock Qt tools are invoked through `scripts/with-qml-modules`, which generates temporary out-of-tree manifests and leaves the source tree manifest-free. The fast `qmltestrunner` suite covers plugin-independent policy code without skips; `scripts/check-integration` runs 16 plugin-dependent scenarios inside Quickshell, and `scripts/check` requires both passes.
+Stock Qt tools are invoked through `scripts/with-qml-modules`, which generates temporary out-of-tree manifests and leaves the source tree manifest-free. The fast `qmltestrunner` suite covers plugin-independent policy code without skips; `scripts/check-integration` runs 23 plugin-dependent scenarios inside Quickshell, and `scripts/check` requires both passes.

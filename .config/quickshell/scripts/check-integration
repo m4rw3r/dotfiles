@@ -5,7 +5,7 @@ root="${0:A:h:h}"
 quickshell_bin="${QUICKSHELL:-qs}"
 module_wrapper="$root/scripts/with-qml-modules"
 runner="$root/integration.qml"
-pass_marker="QS_INTEGRATION_RESULT: PASS tests=16 failures=0 skips=0"
+pass_marker="QS_INTEGRATION_RESULT: PASS tests=23 failures=0 skips=0"
 
 for command_name in "$quickshell_bin" timeout; do
   if ! command -v -- "$command_name" >/dev/null 2>&1; then

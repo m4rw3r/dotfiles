@@ -13,7 +13,7 @@ This index is the authoritative status summary for Quickshell ExecPlans. Detaile
 
 ## Current state
 
-EP-009 and EP-008 are code complete in the source tree; live-session and manual acceptance remain environment-limited. EP-001 through EP-007 have all been implemented. Earlier open work is limited to acceptance evidence that requires the real user session, a natural service start, or unavailable hardware.
+EP-010, EP-009, and EP-008 are code complete in the source tree; live-session and manual acceptance remain environment-limited. EP-001 through EP-007 have all been implemented. Earlier open work is limited to acceptance evidence that requires the real user session, a natural service start, or unavailable hardware.
 
 Completed plans are historical instructions, not a queue. Do not execute them again; create a new ExecPlan for new work.
 
@@ -27,6 +27,7 @@ Implementation timestamps are UTC and identify the recorded final implementation
 
 | Implementation timestamp | ExecPlan | Status | Current result |
 | --- | --- | --- | --- |
+| 2026-07-29T13:49:16Z | [EP-010: Show the focused window identity during Niri Overview](ep-010-overview-window-osd.md) | Code complete | The integrated Niri event stream drives a tested persistent Overview card and suppresses the transient focus OSD; direct visual navigation, close-window, pointer, reconnect, and multi-output acceptance remains. |
 | 2026-07-29T12:42:59Z | [EP-009: Show a window icon and title when focus changes](ep-009-window-focus-osd.md) | Code complete | Focus changes drive a tested per-output icon-and-title OSD; direct visual, input, fullscreen, overlay-blocking, and multi-output acceptance remains. |
 | 2026-07-20T19:21:14Z | [EP-008: Hard-cut Quickshell into a feature-owned architecture](ep-008-hard-cut-feature-architecture.md) | Code complete | Production code is feature-owned under `features/` with shared infrastructure under `core/`; source manifests and obsolete paths are removed. Live IPC/surface/journal/resident-harness and manual acceptance require the actual user session. |
 | 2026-03-10T15:51:00Z | [Implement A Top-Right Tray Rail That Cooperates With The Control Center](tray-rail-control-center.md) | Implemented | Standalone and companion tray behavior is implemented. |
@@ -46,6 +47,7 @@ Implementation timestamps are UTC and identify the recorded final implementation
 | EP-003 | On suitable hardware, verify real multi-output handoff/disconnection, touch-OSK fallback, and direct visual animation/blur behavior. Record an equivalently aged next-natural-start process and DRM comparison. |
 | EP-008 | In the actual running user session, complete IPC/live-reload, normalized Niri surface, resident enum/snapshot/command harness, journal, and manual validation without restarting Quickshell. |
 | EP-009 | In the actual running session, verify direct keyboard, pointer, touchpad, fullscreen, overlay-blocking, input, visible-to-settled surface lifecycle, and multi-output behavior without restarting Quickshell. |
+| EP-010 | Verify direct Overview title/icon updates, selected-window closure, pointer pass-through, socket reconnect, and multi-output behavior without restarting Quickshell. |
 
 ## Numbering and layout
 

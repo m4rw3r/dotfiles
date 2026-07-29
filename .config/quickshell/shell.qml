@@ -79,9 +79,13 @@ ShellRoot {
     overlayBlocked: root.activeOverlay !== ""
   }
 
+  WindowOsdFeature.NiriOverviewController {
+    id: niriOverviewController
+  }
+
   WindowOsdFeature.WindowOverlayController {
     id: windowOverlayController
-    overlayBlocked: root.activeOverlay !== ""
+    overlayBlocked: root.activeOverlay !== "" || niriOverviewController.overviewOpen
   }
 
   LauncherFeature.Launcher {
@@ -118,6 +122,10 @@ ShellRoot {
 
   WindowOsdFeature.WindowOverlaySurface {
     controller: windowOverlayController
+  }
+
+  WindowOsdFeature.OverviewOverlaySurface {
+    controller: niriOverviewController
   }
 
   IpcHandler {

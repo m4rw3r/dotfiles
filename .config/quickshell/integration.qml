@@ -38,13 +38,18 @@ ShellRoot {
       testCount: 2
     },
     {
+      source: Quickshell.shellPath("tests/integration/case_niri_overview_controller.qml"),
+      properties: { subjectComponent: niriOverviewControllerSubject },
+      testCount: 7
+    },
+    {
       source: Quickshell.shellPath("tests/integration/case_control_center_presentation.qml"),
       properties: { subjectComponent: controlCenterPresentationSubject },
       testCount: 2
     },
     { source: Quickshell.shellPath("tests/integration/case_theme_enums.qml"), properties: {}, testCount: 5 }
   ]
-  readonly property int expectedTestCount: 23
+  readonly property int expectedTestCount: 30
   property int completedCaseCount: 0
   property int observedPassCount: 0
   property int observedFailCount: 0
@@ -141,6 +146,13 @@ ShellRoot {
   Component {
     id: windowOverlaySubject
     WindowOsdFeature.WindowOverlayContent {}
+  }
+
+  Component {
+    id: niriOverviewControllerSubject
+    WindowOsdFeature.NiriOverviewController {
+      socketEnabled: false
+    }
   }
 
   Component {

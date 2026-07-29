@@ -19,6 +19,8 @@ The display will appear near the bottom center of the output containing the newl
 - [x] (2026-07-29T12:36:43Z) Added the animated icon-and-title presentation and two lifecycle tests; focused lint passes and integration now reports 23 behavior passes.
 - [x] (2026-07-29T12:42:59Z) Added per-output overlay-layer surfaces, composed the resident feature in `shell.qml`, and confirmed a clean natural reload.
 - [x] (2026-07-29T12:42:59Z) Updated current documentation and passed the complete suite: 116 QML files linted, 87 ordinary tests passed, and 23 integration behaviors passed with no failures, skips, or blacklisted tests.
+- [x] (2026-07-29T12:50:42Z) Reduced the card footprint, contrast, and motion distance after live user feedback requested a subtler OSD.
+- [x] (2026-07-29T12:53:59Z) Made only the panel background translucent while retaining full-opacity icon and title rendering.
 - [ ] Complete live visual acceptance (completed: natural reload has no feature errors, initial focus produced no surface, and idle Niri layers contain no `quickshell-window-osd`; remaining: direct keyboard, pointer, touchpad, fullscreen, overlay-blocking, input, and multi-output observations).
 
 ## Surprises & Discoveries
@@ -75,9 +77,13 @@ The display will appear near the bottom center of the output containing the newl
   Rationale: separating the state machine from its three-line production protocol wrapper solely to accommodate the statically linked package would add a production abstraction with no runtime value. Integration exercises the real controller and plugin environment while retaining injected fixture toplevels and short timers.
   Date/Author: 2026-07-29 / OpenCode
 
+- Decision: use a compact, low-contrast card after initial live feedback.
+  Rationale: the original 48-pixel icon, large title, strong border, and 12-pixel translation made routine focus feedback too prominent. A 36-pixel icon, medium title, subtle border, tighter insets, 90% panel-background alpha, and four-pixel translation preserve recognition while keeping the icon and title crisp and competing less with application content.
+  Date/Author: 2026-07-29 / User and OpenCode
+
 ## Outcomes & Retrospective
 
-The implementation is Code complete. The resident controller snapshots the compositor's focused toplevel, the animated card resolves the application icon and title, and normally-unmapped per-output overlay surfaces present it without input or layout reservations. The complete automated suite passes, the resident shell reloaded naturally without feature diagnostics, and idle Niri layer inspection confirms the OSD is absent after settling. Direct visual, input, fullscreen, and multi-output observations remain before this plan can be marked Implemented. No Niri configuration, Niri source, systemd unit, external package, process, IPC target, or keybinding changed.
+The implementation is Code complete. The resident controller snapshots the compositor's focused toplevel, the compact low-contrast card resolves the application icon and title, and normally-unmapped per-output overlay surfaces present it without input or layout reservations. The complete automated suite passes, the resident shell reloaded naturally without feature diagnostics, and idle Niri layer inspection confirms the OSD is absent after settling. Direct visual, input, fullscreen, and multi-output observations remain before this plan can be marked Implemented. No Niri configuration, Niri source, systemd unit, external package, process, IPC target, or keybinding changed.
 
 ## Context and Orientation
 
@@ -109,7 +115,7 @@ Add `tests/integration/case_window_overlay_controller.qml` before composing any 
 
 Next add `features/windowosd/WindowOverlayContent.qml`. Its public properties must be plain snapshot values: `title`, `appId`, and `active`. Follow the volume content's lifecycle pattern by exposing `presentationVisible`, which remains true while either the controller is active or an exit animation has not settled. Use opacity and a small downward translation for entrance and exit; use `Theme.motionFast` and `Theme.motionBase` rather than new timing tokens.
 
-The visual should be a bottom-center horizontal card built from `Ui.UiSurface`, with `Tone.PanelOverlay`, `Theme.radiusLg`, `Theme.stroke`, and `Theme.borderStrong`. Use a 48 logical-pixel icon, compact vertical padding, and one `Ui.UiText` title at `Size.Large` with demi-bold weight. Cap the title area near 560 logical pixels, force one line, and use `Text.ElideRight`. Resolve the icon through `Ui.ResolvedIconImage` with the snapshot application ID supplied as `icon`, `desktopEntry`, and `appName`, and use `application-x-executable` as the fallback so the existing alias resolves to the local generic application glyph. Do not display the application ID as redundant secondary text.
+The visual should be a bottom-center horizontal card built from `Ui.UiSurface`, with a 90%-opaque `Theme.panelOverlay`-derived background, `Theme.radiusMd`, `Theme.stroke`, and `Theme.borderSubtle`. Keep icon and text opacity independent from the translucent background. Use a 36 logical-pixel icon, tight vertical padding, and one `Ui.UiText` title at `Size.Medium` with demi-bold weight. Cap the title area near 440 logical pixels, force one line, and use `Text.ElideRight`. Resolve the icon through `Ui.ResolvedIconImage` with the snapshot application ID supplied as `icon`, `desktopEntry`, and `appName`, and use `application-x-executable` as the fallback so the existing alias resolves to the local generic application glyph. Do not display the application ID as redundant secondary text.
 
 Add `tests/integration/case_window_overlay.qml` to characterize content lifecycle. It must prove that `presentationVisible` outlives the fade after `active` becomes false and that reactivation during the exit animation keeps the presentation mapped. Add both new cases to `integration.qml`, increase `expectedTestCount` from 16 to 23, and change the expected marker in `scripts/check-integration` from 16 to 23. The seven added behaviors are five controller tests and two content-lifecycle tests.
 
@@ -279,3 +285,7 @@ Production dependencies are limited to installed QtQuick, Quickshell, `Quickshel
 Revision note, 2026-07-29: Initial plan created after inspecting the live machine configuration and resolving the focus-trigger policy with the user. It chooses Quickshell's typed foreign-toplevel signal over Niri IPC and records the pre-change automated baseline.
 
 Revision note, 2026-07-29: Implementation completed through automated and natural-reload acceptance. Controller tests moved to the embedded-plugin suite after stock `qmltestrunner` proved unable to load the statically linked Quickshell modules; counts, commands, outcomes, and remaining live acceptance were updated accordingly.
+
+Revision note, 2026-07-29: The presentation specification was reduced in size, contrast, and motion distance in response to the user's initial live feedback that the OSD should be subtler.
+
+Revision note, 2026-07-29: Panel transparency now applies to the surface fill rather than the entire card so application content can show through without reducing icon or title clarity.

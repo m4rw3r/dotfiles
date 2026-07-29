@@ -12,7 +12,7 @@ Item {
   property bool active: false
   property int fadeDurationMs: Theme.motionFast
   property int slideDurationMs: Theme.motionBase
-  readonly property real hiddenOffsetY: Theme.gapSm
+  readonly property real hiddenOffsetY: Theme.nudge
   readonly property bool presentationVisible: active
     || opacity > 0.001
     || Math.abs(offsetY - hiddenOffsetY) > 0.01
@@ -44,22 +44,22 @@ Item {
   Ui.UiSurface {
     id: card
 
-    implicitWidth: cardContent.implicitWidth + Theme.insetMd * 2
-    implicitHeight: cardContent.implicitHeight + Theme.insetSm * 2
-    tone: Ui.UiSurface.Tone.PanelOverlay
-    radius: Theme.radiusLg
+    implicitWidth: cardContent.implicitWidth + Theme.insetSm * 2
+    implicitHeight: cardContent.implicitHeight + Theme.gapXs * 2
+    color: Qt.rgba(Theme.panelOverlay.r, Theme.panelOverlay.g, Theme.panelOverlay.b, 0.9)
+    radius: Theme.radiusMd
     border.width: Theme.stroke
-    border.color: Theme.borderStrong
+    border.color: Theme.borderSubtle
 
     Row {
       id: cardContent
 
       anchors.centerIn: parent
-      spacing: Theme.gapMd
+      spacing: Theme.gapSm
 
       Ui.ResolvedIconImage {
-        width: 48
-        height: 48
+        width: Theme.controlSm
+        height: Theme.controlSm
         icon: root.appId
         desktopEntry: root.appId
         appName: root.appId
@@ -67,10 +67,10 @@ Item {
       }
 
       Ui.UiText {
-        width: Math.min(implicitWidth, 560)
+        width: Math.min(implicitWidth, 440)
         anchors.verticalCenter: parent.verticalCenter
         text: root.title
-        size: Ui.UiText.Size.Large
+        size: Ui.UiText.Size.Medium
         font.weight: Font.DemiBold
         maximumLineCount: 1
         wrapMode: Text.NoWrap

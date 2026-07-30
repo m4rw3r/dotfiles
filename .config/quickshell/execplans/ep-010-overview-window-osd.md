@@ -23,6 +23,7 @@ The feature remains part of the existing Quickshell process and `features/window
 - [x] (2026-07-29T14:25:17Z) Reduced only the Overview card to roughly 40 logical pixels high so it fits comfortably inside the approximately 46-pixel inter-workspace gap.
 - [x] (2026-07-29T15:12:37Z) Added a restrained 120-millisecond fade-and-scale entry animation while preserving immediate unmapping when Overview closes.
 - [x] (2026-07-29T15:17:33Z) Replaced entry scaling with a 12-logical-pixel upward slide from below while retaining the 120-millisecond fade.
+- [x] (2026-07-29T19:01:16Z) Replaced terminal failed-socket state with disposable connection generations, capped exponential reconnect backoff, and real local-socket recovery coverage; all 31 integration behaviors pass.
 - [ ] Complete remaining live acceptance (completed: natural reload, real Overview open/close, target-output overlay mapping, keyboard interactivity `None`, immediate idle unmapping, and no transient OSD overlap; remaining: direct title/icon observation during navigation, selected-window close, pointer pass-through, reconnect, and multi-output hardware).
 
 ## Surprises & Discoveries
@@ -37,7 +38,10 @@ The feature remains part of the existing Quickshell process and `features/window
   Evidence: live `WindowsChanged` replication while Overview was open marked every window `is_focused: false`, while the focused workspace retained its selected `active_window_id`. Overview navigation therefore requires `WorkspacesChanged`, `WorkspaceActiveWindowChanged`, and `WorkspaceActivated` in addition to the original handover's window-focus variants. Workspace output names also provide exact multi-output placement.
 
 - Observation: stock `qmltestrunner` cannot load Quickshell's statically linked C++ modules on this machine.
-  Evidence: EP-009 recorded `quickshell-coreplugin not found` outside the `qs` executable. Controller tests must therefore run in the existing embedded-plugin integration suite with socket I/O disabled.
+  Evidence: EP-009 recorded `quickshell-coreplugin not found` outside the `qs` executable. Controller tests therefore run in the existing embedded-plugin integration suite; ordinary state tests disable socket I/O, while reconnect coverage uses an in-process `SocketServer`.
+
+- Observation: Quickshell 0.3 retains the native socket after an initial connection failure.
+  Evidence: `Socket::onSocketError()` emits only `error`; it does not clear the retained `QLocalSocket` or emit `connectionStateChanged`. Retrying the same QML `Socket` instance is therefore ineffective after `ServerNotFoundError`.
 
 - Observation: this icon theme does not provide a loadable `application-x-executable` fallback.
   Evidence: the natural reload logged `Could not load icon "application-x-executable?fallback=application-x-executable"`. The existing `IconResolver` already maps that fallback name to the local generic application glyph, so missing desktop entries use that source after a checked theme lookup.
@@ -62,8 +66,8 @@ The feature remains part of the existing Quickshell process and `features/window
   Rationale: both OSDs should have identical icon/title styling, but the existing focus card animates after a timer while the Overview card must map and unmap directly with Overview state.
   Date/Author: 2026-07-29 / OpenCode
 
-- Decision: clear all replicated state on socket disconnect and retry after one second.
-  Rationale: stale Overview state is worse than temporary absence. Every successful reconnect receives a complete state snapshot, making reset-and-reconnect safe and deterministic.
+- Decision: clear replicated state and replace the complete `Socket` object after every error or disconnect, retrying after 1, 2, 4, 8, 16, then 30 seconds.
+  Rationale: stale Overview state is worse than temporary absence, and recreating the QML object releases Quickshell's retained failed native socket. Capped exponential backoff avoids persistent one-second warning churn while every successful connection resets the delay and receives a complete state snapshot.
   Date/Author: 2026-07-29 / OpenCode
 
 - Decision: honor explicit machine aliases, then use checked desktop-entry theme icons, then the local generic-app fallback.
@@ -108,11 +112,11 @@ Niri IPC is a newline-delimited JSON protocol over the Unix socket named by `NIR
 
 ## Plan of Work
 
-Add `features/windowosd/NiriOverviewController.qml` as a nonvisual resident `Item`. It owns a `Socket` connected to `Quickshell.env("NIRI_SOCKET")`, writes and flushes `"EventStream"\n` after connection, and parses complete lines with `SplitParser`. Expose a `socketEnabled` property so integration tests can disable real I/O while calling `handleEvent` and `handleLine` directly.
+Add `features/windowosd/NiriOverviewController.qml` as a nonvisual resident `Item`. It owns a loader-created `Socket` generation connected to `Quickshell.env("NIRI_SOCKET")`, writes and flushes `"EventStream"\n` after connection, and parses complete lines with `SplitParser`. Expose a `socketEnabled` property so ordinary integration tests can disable real I/O while calling `handleEvent` and `handleLine` directly.
 
-The controller stores `overviewOpen`, `windowsById`, `focusedWindowId`, and copied active-window/output maps keyed by workspace ID. Every handled event creates and assigns copied maps rather than mutating current objects. Derive `focusedWindow`, bounded `title` and `appId`, an alias/desktop-entry/generic icon source, and `targetScreen` from the focused workspace output with an overridable foreign-toplevel fallback. Window and workspace replacement events replace all relevant state; incremental open/change, close, focus, activation, and active-window events update it. Unknown or malformed events do nothing. Disconnect resets all state and starts a one-second reconnect timer.
+The controller stores `overviewOpen`, `windowsById`, `focusedWindowId`, and copied active-window/output maps keyed by workspace ID. Every handled event creates and assigns copied maps rather than mutating current objects. Derive `focusedWindow`, bounded `title` and `appId`, an alias/desktop-entry/generic icon source, and `targetScreen` from the focused workspace output with an overridable foreign-toplevel fallback. Window and workspace replacement events replace all relevant state; incremental open/change, close, focus, activation, and active-window events update it. Unknown or malformed events do nothing. Errors and disconnects reset all state, unload the current socket generation, and retry with exponential backoff capped at 30 seconds; connection resets the backoff.
 
-Add `tests/integration/case_niri_overview_controller.qml`. Cover complete replication, copied incremental updates, selected-window closure, workspace active-window navigation, Overview visibility, unknown/malformed input, icon/text fallbacks, aliases, and target-screen selection. Register seven behaviors and a socket-disabled subject in `integration.qml`, then update `scripts/check-integration` to 30 total behaviors.
+Add `tests/integration/case_niri_overview_controller.qml`. Cover complete replication, copied incremental updates, selected-window closure, workspace active-window navigation, Overview visibility, unknown/malformed input, icon/text fallbacks, aliases, target-screen selection, repeated connection refusal, capped backoff, state reset, and recovery. Register eight behaviors, a socket-disabled subject, and a test-only local `SocketServer` in `integration.qml`, then update `scripts/check-integration` to 31 total behaviors.
 
 Extract `features/windowosd/WindowIdentityCard.qml` from `WindowOverlayContent.qml`. The shared card accepts `title`, a resolved `iconSource`, and optional dimension overrides; its defaults retain the transient OSD's compact translucent styling. `WindowOverlayContent.qml` keeps all current animation properties and default card dimensions. The Overview surface uses smaller icon, padding, spacing, and title-cap values so it fits inside Niri's inter-workspace gap.
 
@@ -140,7 +144,7 @@ Open Overview with the existing `Mod+O` binding. Verify the persistent card appe
 
 ## Validation and Acceptance
 
-Automated acceptance requires `./scripts/check` to report 120 linted QML files, 87 ordinary passes, and `QS_INTEGRATION_RESULT: PASS tests=30 failures=0 skips=0`. Tests prove map reassignment, every required window/workspace event variant, stale-focus removal, ignored unknown/malformed events, icon/text fallbacks, alias precedence, and target-screen selection.
+Automated acceptance requires `./scripts/check` to report 120 linted QML files, 87 ordinary passes, and `QS_INTEGRATION_RESULT: PASS tests=31 failures=0 skips=0`. Tests prove map reassignment, every required window/workspace event variant, stale-focus removal, ignored unknown/malformed events, icon/text fallbacks, alias precedence, target-screen selection, repeated failed retries, capped backoff, disconnect reset, and recovery.
 
 Live acceptance requires the Overview card to be absent outside Overview, present whenever Overview has a focused window, updated on focus changes, and removed when focus or Overview disappears. It must reserve no space, capture no input, remain above Overview content, use the generic icon for missing entries, and coexist with the transient OSD only through mutual exclusion. Disconnecting and reconnecting the socket must not retain stale content.
 
@@ -148,7 +152,7 @@ The plan is Code complete when automated checks and natural reload pass. It is I
 
 ## Idempotence and Recovery
 
-All source and test changes are additive except the card extraction and small composition/count/documentation edits. Validation commands are safe to repeat. The controller resets state before reconnecting, so retries cannot accumulate stale window records.
+All source and test changes are additive except the card extraction and small composition/count/documentation edits. Validation commands are safe to repeat. The controller resets state and destroys the failed socket generation before reconnecting, so retries cannot accumulate stale window records or native sockets.
 
 Do not restart Quickshell to recover from errors. Remove only the new Overview surface instantiation if needed, fix and lint the source, then restore composition. Never reset or overwrite unrelated user changes.
 
@@ -170,6 +174,10 @@ Post-change evidence:
     QS_INTEGRATION_RESULT: PASS tests=30 failures=0 skips=0
     check: PASS
     {"namespace":"quickshell-overview-window-osd","output":"eDP-1","layer":"Overlay","keyboard_interactivity":"None"}
+
+Reconnect-hardening evidence:
+
+    QS_INTEGRATION_RESULT: PASS tests=31 failures=0 skips=0
 
 While Overview was open, `niri msg --json layers` contained the Overview namespace and no `quickshell-window-osd`; after `close-overview`, neither OSD namespace remained.
 
@@ -213,3 +221,5 @@ Revision note, 2026-07-29: The shared card now exposes dimension overrides, allo
 Revision note, 2026-07-29: Overview-card mapping now uses a short fade-and-scale entry animation; exit remains immediate to preserve Overview-only visibility.
 
 Revision note, 2026-07-29: Entry scaling was replaced by a 12-logical-pixel upward slide from below while preserving the short fade and immediate exit.
+
+Revision note, 2026-07-29: Socket errors now destroy the failed Quickshell socket generation and retry with capped exponential backoff; a real local-socket integration behavior proves repeated refusal, recovery, state replication, disconnect cleanup, and reconnection.

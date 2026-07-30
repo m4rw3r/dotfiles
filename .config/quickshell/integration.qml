@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Window
 import Quickshell
+import Quickshell.Io
 import qs.core.processes as CoreProcesses
 import qs.features.controlcenter as ControlCenterFeature
 import qs.features.volume as VolumeFeature
@@ -39,8 +40,11 @@ ShellRoot {
     },
     {
       source: Quickshell.shellPath("tests/integration/case_niri_overview_controller.qml"),
-      properties: { subjectComponent: niriOverviewControllerSubject },
-      testCount: 7
+      properties: {
+        subjectComponent: niriOverviewControllerSubject,
+        socketHarness: niriSocketHarness
+      },
+      testCount: 8
     },
     {
       source: Quickshell.shellPath("tests/integration/case_control_center_presentation.qml"),
@@ -49,7 +53,7 @@ ShellRoot {
     },
     { source: Quickshell.shellPath("tests/integration/case_theme_enums.qml"), properties: {}, testCount: 5 }
   ]
-  readonly property int expectedTestCount: 30
+  readonly property int expectedTestCount: 31
   property int completedCaseCount: 0
   property int observedPassCount: 0
   property int observedFailCount: 0
@@ -152,6 +156,61 @@ ShellRoot {
     id: niriOverviewControllerSubject
     WindowOsdFeature.NiriOverviewController {
       socketEnabled: false
+    }
+  }
+
+  QtObject {
+    id: niriSocketHarness
+
+    readonly property string path: `/tmp/quickshell-niri-overview-test-${Quickshell.processId}.sock`
+    property var client: null
+    property string request: ""
+    property int requestCount: 0
+
+    function start(): void {
+      niriSocketServer.active = true;
+    }
+
+    function stop(): void {
+      niriSocketServer.active = false;
+      client = null;
+    }
+
+    function reset(): void {
+      stop();
+      request = "";
+      requestCount = 0;
+    }
+
+    function sendLine(line: string): bool {
+      const socket = client;
+      if (!socket || !socket.connected)
+        return false;
+      socket.write(`${line}\n`);
+      socket.flush();
+      return true;
+    }
+  }
+
+  SocketServer {
+    id: niriSocketServer
+
+    path: niriSocketHarness.path
+    handler: Socket {
+      id: clientSocket
+
+      parser: SplitParser {
+        onRead: data => {
+          niriSocketHarness.request = String(data).trim();
+          niriSocketHarness.requestCount += 1;
+        }
+      }
+      onConnectionStateChanged: {
+        if (connected)
+          niriSocketHarness.client = clientSocket;
+        else if (niriSocketHarness.client === clientSocket)
+          niriSocketHarness.client = null;
+      }
     }
   }
 

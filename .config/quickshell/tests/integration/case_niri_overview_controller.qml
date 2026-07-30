@@ -7,6 +7,7 @@ TestCase {
 
   property var controller: null
   required property Component subjectComponent
+  required property var socketHarness
 
   QtObject {
     id: firstScreen
@@ -30,10 +31,24 @@ TestCase {
     return controller;
   }
 
+  function createSocketController(): var {
+    controller = subjectComponent.createObject(testCase, {
+      focusedToplevel: null,
+      availableScreens: [firstScreen, secondScreen],
+      socketEnabled: true,
+      socketPath: socketHarness.path,
+      reconnectDelayMs: 20,
+      reconnectMaxDelayMs: 80
+    });
+    verify(controller !== null);
+    return controller;
+  }
+
   function cleanup(): void {
     if (controller)
       controller.destroy();
     controller = null;
+    socketHarness.reset();
   }
 
   function test_replicationAndOverviewVisibility(): void {
@@ -174,5 +189,59 @@ TestCase {
 
     subject.focusedToplevel = { screens: [firstScreen] };
     compare(subject.targetScreen, firstScreen);
+  }
+
+  function test_socketRetriesWithBackoffAndRecovers(): void {
+    socketHarness.reset();
+    const subject = createSocketController();
+
+    tryCompare(subject, "reconnectAttempt", 2, 1000);
+    compare(subject.reconnectDelayForAttempt(0), 20);
+    compare(subject.reconnectDelayForAttempt(1), 40);
+    compare(subject.reconnectDelayForAttempt(2), 80);
+    compare(subject.reconnectDelayForAttempt(8), 80);
+    const firstCappedGeneration = subject.socketGeneration;
+    tryVerify(() => subject.socketGeneration >= firstCappedGeneration + 2, 1000);
+    compare(subject.reconnectAttempt, 2);
+
+    subject.socketEnabled = false;
+    compare(subject.eventSocket, null);
+    compare(subject.reconnectAttempt, 0);
+    const disabledGeneration = subject.socketGeneration;
+    wait(120);
+    compare(subject.socketGeneration, disabledGeneration);
+
+    subject.socketEnabled = true;
+    tryVerify(() => subject.socketGeneration > disabledGeneration, 1000);
+
+    socketHarness.start();
+    tryCompare(subject, "socketConnected", true, 1000);
+    tryCompare(socketHarness, "requestCount", 1, 1000);
+    compare(socketHarness.request, "\"EventStream\"");
+    compare(subject.reconnectAttempt, 0);
+
+    verify(socketHarness.sendLine(JSON.stringify({ WindowsChanged: { windows: [
+      windowRecord(1, "Recovered", "recovered.app", true)
+    ] } })));
+    verify(socketHarness.sendLine(JSON.stringify({ OverviewOpenedOrClosed: { is_open: true } })));
+    tryCompare(subject, "title", "Recovered", 1000);
+    tryCompare(subject, "showing", true, 1000);
+
+    subject.socketPath = `${socketHarness.path}.missing`;
+    tryCompare(subject, "socketConnected", false, 1000);
+    tryCompare(subject, "overviewOpen", false, 1000);
+    subject.socketPath = socketHarness.path;
+    tryCompare(subject, "socketConnected", true, 1000);
+    tryCompare(socketHarness, "requestCount", 2, 1000);
+
+    socketHarness.stop();
+    tryCompare(subject, "socketConnected", false, 1000);
+    tryCompare(subject, "overviewOpen", false, 1000);
+    compare(subject.focusedWindow, null);
+
+    socketHarness.start();
+    tryCompare(subject, "socketConnected", true, 1000);
+    tryCompare(socketHarness, "requestCount", 3, 1000);
+    compare(subject.reconnectAttempt, 0);
   }
 }

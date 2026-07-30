@@ -146,4 +146,4 @@ Run the complete lint and test suite with:
 ./scripts/check
 ```
 
-Stock Qt tools are invoked through `scripts/with-qml-modules`, which generates temporary out-of-tree manifests and leaves the source tree manifest-free. The fast `qmltestrunner` suite covers plugin-independent policy code without skips; `scripts/check-integration` runs 30 plugin-dependent scenarios inside Quickshell, and `scripts/check` requires both passes.
+Stock Qt tools are invoked through `scripts/with-qml-modules`, which generates temporary out-of-tree manifests and leaves the source tree manifest-free. The fast `qmltestrunner` suite covers plugin-independent policy code without skips; `scripts/check-integration` runs 31 plugin-dependent scenarios inside Quickshell, and `scripts/check` requires both passes.

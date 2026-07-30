@@ -12,6 +12,10 @@ Item {
   property bool socketEnabled: true
   property string socketPath: String(Quickshell.env("NIRI_SOCKET") || "")
   property int reconnectDelayMs: 1000
+  property int reconnectMaxDelayMs: 30000
+  property int reconnectAttempt: 0
+  property int socketGeneration: 0
+  property bool socketLifecycleReady: false
   property var focusedToplevel: ToplevelManager.activeToplevel
   property var availableScreens: Quickshell.screens
   property bool overviewOpen: false
@@ -45,7 +49,8 @@ Item {
     return toplevelScreens.length > 0 ? toplevelScreens[0] : (screens.length > 0 ? screens[0] : null);
   }
   readonly property bool showing: overviewOpen && focusedWindow !== null
-  readonly property bool socketConnected: eventSocket.connected
+  readonly property var eventSocket: eventSocketLoader.item
+  readonly property bool socketConnected: eventSocket ? eventSocket.connected : false
 
   function boundedText(value: var, limit: int): string {
     if (value === undefined || value === null)
@@ -223,44 +228,103 @@ Item {
     focusedWorkspaceId = null;
   }
 
-  function connectSocket(): void {
-    if (socketEnabled && socketPath !== "")
-      eventSocket.connected = true;
+  function socketWanted(): bool {
+    return socketEnabled && socketPath !== "";
   }
 
-  function handleSocketState(): void {
-    if (eventSocket.connected) {
+  function reconnectDelayForAttempt(attempt: int): int {
+    const initialDelay = Math.max(1, reconnectDelayMs);
+    const maximumDelay = Math.max(initialDelay, reconnectMaxDelayMs);
+    return Math.min(maximumDelay, initialDelay * Math.pow(2, Math.max(0, attempt)));
+  }
+
+  function connectSocket(): void {
+    if (socketWanted() && !eventSocketLoader.active)
+      eventSocketLoader.active = true;
+  }
+
+  function scheduleReconnect(socket: var): void {
+    if (socket !== eventSocketLoader.item)
+      return;
+
+    resetState();
+    eventSocketLoader.active = false;
+    reconnectTimer.stop();
+    if (!socketWanted())
+      return;
+
+    const maximumDelay = Math.max(Math.max(1, reconnectDelayMs), reconnectMaxDelayMs);
+    const delay = reconnectDelayForAttempt(reconnectAttempt);
+    reconnectTimer.interval = delay;
+    if (delay < maximumDelay)
+      reconnectAttempt += 1;
+    reconnectTimer.restart();
+  }
+
+  function handleSocketState(socket: var): void {
+    if (socket !== eventSocketLoader.item)
+      return;
+
+    if (socket.connected) {
       reconnectTimer.stop();
-      eventSocket.write("\"EventStream\"\n");
-      eventSocket.flush();
+      reconnectAttempt = 0;
+      socket.write("\"EventStream\"\n");
+      socket.flush();
       return;
     }
 
-    resetState();
-    if (socketEnabled && socketPath !== "")
-      reconnectTimer.restart();
+    scheduleReconnect(socket);
   }
 
-  Component.onCompleted: connectSocket()
+  function restartSocket(): void {
+    reconnectTimer.stop();
+    reconnectAttempt = 0;
+    eventSocketLoader.active = false;
+    resetState();
+    connectSocket();
+  }
+
+  Component.onCompleted: {
+    socketLifecycleReady = true;
+    connectSocket();
+  }
 
   onSocketEnabledChanged: {
-    reconnectTimer.stop();
-    if (socketEnabled)
-      connectSocket();
-    else {
-      eventSocket.connected = false;
-      resetState();
+    if (socketLifecycleReady)
+      restartSocket();
+  }
+
+  onSocketPathChanged: {
+    if (socketLifecycleReady)
+      restartSocket();
+  }
+
+  Component {
+    id: eventSocketComponent
+
+    Socket {
+      id: socket
+
+      path: root.socketPath
+      parser: SplitParser {
+        onRead: data => root.handleLine(data)
+      }
+      onConnectionStateChanged: root.handleSocketState(socket)
+      // qmllint disable signal-handler-parameters
+      onError: root.scheduleReconnect(socket)
+      // qmllint enable signal-handler-parameters
     }
   }
 
-  Socket {
-    id: eventSocket
+  Loader {
+    id: eventSocketLoader
 
-    path: root.socketPath
-    parser: SplitParser {
-      onRead: data => root.handleLine(data)
+    active: false
+    sourceComponent: eventSocketComponent
+    onLoaded: {
+      root.socketGeneration += 1;
+      item.connected = true;
     }
-    onConnectionStateChanged: root.handleSocketState()
   }
 
   Timer {

@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.theme
 import qs.ui.primitives as Ui
 
@@ -24,6 +25,16 @@ Item {
     scheduleRefresh();
   }
 
+  function copyDate() {
+    Quickshell.clipboardText = dateText;
+    dateCopyFlashAnimation.restart();
+  }
+
+  function copyDateTime() {
+    Quickshell.clipboardText = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+    timeCopyFlashAnimation.restart();
+  }
+
   Component.onCompleted: refreshClock()
 
   Timer {
@@ -31,6 +42,20 @@ Item {
 
     repeat: false
     onTriggered: root.refreshClock()
+  }
+
+  SequentialAnimation {
+    id: timeCopyFlashAnimation
+
+    NumberAnimation { target: timeLabel; property: "opacity"; to: 0.25; duration: Theme.motionFast }
+    NumberAnimation { target: timeLabel; property: "opacity"; to: 1; duration: Theme.motionFast }
+  }
+
+  SequentialAnimation {
+    id: dateCopyFlashAnimation
+
+    NumberAnimation { target: dateLabel; property: "opacity"; to: 0.25; duration: Theme.motionFast }
+    NumberAnimation { target: dateLabel; property: "opacity"; to: 1; duration: Theme.motionFast }
   }
 
   Ui.UiText {
@@ -43,9 +68,15 @@ Item {
     size: Ui.UiText.Size.ExtraLarge
     tone: Ui.UiText.Tone.Primary
     font.weight: Font.DemiBold
+
+    TapHandler {
+      cursorShape: Qt.PointingHandCursor
+      onTapped: root.copyDateTime()
+    }
   }
 
   Ui.UiText {
+    id: dateLabel
 
     anchors.right: parent.right
     anchors.rightMargin: root.horizontalInset
@@ -54,5 +85,10 @@ Item {
     size: Ui.UiText.Size.Small
     tone: Ui.UiText.Tone.Subtle
     font.weight: Font.DemiBold
+
+    TapHandler {
+      cursorShape: Qt.PointingHandCursor
+      onTapped: root.copyDate()
+    }
   }
 }

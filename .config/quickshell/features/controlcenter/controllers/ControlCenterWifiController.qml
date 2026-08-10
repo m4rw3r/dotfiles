@@ -29,6 +29,10 @@ Scope {
     return ready && enabled && connectedSsid !== "" ? connectedSsid : "Wi-Fi";
   }
 
+  function signalDbm(signalPercent: int): int {
+    return Math.round(signalPercent / 2 - 100);
+  }
+
   function heroHint(): string {
     if (!ready)
       return initialLoadDeadlineElapsed ? "Loading Wi-Fi..." : "";
@@ -37,7 +41,7 @@ Scope {
     if (!enabled)
       return "Wi-Fi is off";
     if (connectedSsid !== "")
-      return `${connectedSignal}% signal`;
+      return `${signalDbm(connectedSignal)} dBm signal`;
     if (networks.length > 0)
       return `${networks.length} networks available`;
     return lastError !== "" ? "Unavailable" : "No networks available";
@@ -47,7 +51,7 @@ Scope {
     if (!network)
       return "";
     const security = network.security !== "" ? network.security : "open";
-    return `${network.signal}%, ${security}${network.known ? ", saved" : ""}`;
+    return `${signalDbm(network.signal)} dBm, ${security}${network.known ? ", saved" : ""}`;
   }
 
   function showMenu(): void { service.showMenu(); }

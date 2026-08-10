@@ -24,6 +24,7 @@ The feature remains part of the existing Quickshell process and `features/window
 - [x] (2026-07-29T15:12:37Z) Added a restrained 120-millisecond fade-and-scale entry animation while preserving immediate unmapping when Overview closes.
 - [x] (2026-07-29T15:17:33Z) Replaced entry scaling with a 12-logical-pixel upward slide from below while retaining the 120-millisecond fade.
 - [x] (2026-07-29T19:01:16Z) Replaced terminal failed-socket state with disposable connection generations, capped exponential reconnect backoff, and real local-socket recovery coverage; all 31 integration behaviors pass.
+- [x] (2026-07-30T08:05:34Z) Demoted the persistent Overview presentation to the shared 32-pixel-high caption, narrowed its title, and reduced entry translation from 12 to four logical pixels. Focused lint and the complete 120-file, 87-ordinary-test, 31-integration-behavior suite pass, and the latest natural reload has no window-OSD diagnostics.
 - [ ] Complete remaining live acceptance (completed: natural reload, real Overview open/close, target-output overlay mapping, keyboard interactivity `None`, immediate idle unmapping, and no transient OSD overlap; remaining: direct title/icon observation during navigation, selected-window close, pointer pass-through, reconnect, and multi-output hardware).
 
 ## Surprises & Discoveries
@@ -98,9 +99,13 @@ The feature remains part of the existing Quickshell process and `features/window
   Rationale: fading while translating from a 12-logical-pixel downward offset communicates where the card enters more clearly than scaling, while the 120-millisecond duration remains subtle.
   Date/Author: 2026-07-29 / User and OpenCode
 
+- Decision: supersede the Overview-specific 40-pixel card with the quieter shared caption and reduce its entry travel.
+  Rationale: the identity display remains present throughout Overview, so reducing it to a 24-pixel icon, 12-pixel medium-weight title, 72% fill, and four-pixel translation lowers persistent salience while retaining crisp content and the established inter-workspace placement.
+  Date/Author: 2026-07-30 / User and OpenCode
+
 ## Outcomes & Retrospective
 
-The implementation is Code complete. One resident Niri socket now maintains copied window and workspace maps; a shared compact identity card appears persistently on the selected workspace's output during Overview, and the transient focus OSD is blocked for the same interval. Automated validation is clean, natural reload succeeded, and live layer inspection proved the Overview namespace maps alone as an input-free overlay and unmaps on close. Direct visual navigation, close-window, pointer, reconnect, and multi-output observations remain before marking the plan Implemented.
+The implementation is Code complete. One resident Niri socket now maintains copied window and workspace maps; a shared lightweight identity caption appears persistently on the selected workspace's output during Overview, and the transient focus OSD is blocked for the same interval. Automated validation is clean, natural reload succeeded, and live layer inspection proved the Overview namespace maps alone as an input-free overlay and unmaps on close. Direct visual navigation, close-window, pointer, reconnect, and multi-output observations remain before marking the plan Implemented.
 
 ## Context and Orientation
 
@@ -118,9 +123,9 @@ The controller stores `overviewOpen`, `windowsById`, `focusedWindowId`, and copi
 
 Add `tests/integration/case_niri_overview_controller.qml`. Cover complete replication, copied incremental updates, selected-window closure, workspace active-window navigation, Overview visibility, unknown/malformed input, icon/text fallbacks, aliases, target-screen selection, repeated connection refusal, capped backoff, state reset, and recovery. Register eight behaviors, a socket-disabled subject, and a test-only local `SocketServer` in `integration.qml`, then update `scripts/check-integration` to 31 total behaviors.
 
-Extract `features/windowosd/WindowIdentityCard.qml` from `WindowOverlayContent.qml`. The shared card accepts `title`, a resolved `iconSource`, and optional dimension overrides; its defaults retain the transient OSD's compact translucent styling. `WindowOverlayContent.qml` keeps all current animation properties and default card dimensions. The Overview surface uses smaller icon, padding, spacing, and title-cap values so it fits inside Niri's inter-workspace gap.
+Extract `features/windowosd/WindowIdentityCard.qml` from `WindowOverlayContent.qml`. The shared caption accepts `title`, a resolved `iconSource`, and optional dimension overrides. Its defaults use a 24-pixel icon, four-pixel vertical padding, eight-pixel horizontal padding and content gap, a 12-pixel medium-weight title, 72% panel fill, and a 12-pixel radius. `WindowOverlayContent.qml` keeps all current animation properties and default caption dimensions. The Overview surface narrows the title cap to 300 pixels so it fits comfortably inside Niri's inter-workspace gap.
 
-Add `features/windowosd/OverviewOverlaySurface.qml` with `Variants` over `Quickshell.screens`. Each delegate is a bottom-anchored, overlay-layer `PanelWindow` with ignored exclusion, no keyboard focus, and an empty input region. It is visible only for the controller's target screen while `overviewOpen` and `focusedWindow` are both present. Compute its bottom inset from output height, configured Overview zoom, and Niri's `0.1` workspace-gap ratio so the card is centered between the focused and following workspaces. Animate entry over `Theme.motionFast` by fading while translating upward from a `Theme.gapSm` downward offset, but retain immediate unmapping on exit. It uses namespace `quickshell-overview-window-osd`.
+Add `features/windowosd/OverviewOverlaySurface.qml` with `Variants` over `Quickshell.screens`. Each delegate is a bottom-anchored, overlay-layer `PanelWindow` with ignored exclusion, no keyboard focus, and an empty input region. It is visible only for the controller's target screen while `overviewOpen` and `focusedWindow` are both present. Compute its bottom inset from output height, configured Overview zoom, and Niri's `0.1` workspace-gap ratio so the caption is centered between the focused and following workspaces. Animate entry over `Theme.motionFast` by fading while translating upward from a `Theme.nudge` downward offset, but retain immediate unmapping on exit. It uses namespace `quickshell-overview-window-osd`.
 
 Modify `shell.qml` to create one `NiriOverviewController`, add `overviewController.overviewOpen` to the transient controller's blocker expression, and instantiate `OverviewOverlaySurface`. Update `README.md`, this plan, and `execplans/README.md`. Do not create `niri-overview/shell.qml` or modify Niri configuration.
 
@@ -223,3 +228,5 @@ Revision note, 2026-07-29: Overview-card mapping now uses a short fade-and-scale
 Revision note, 2026-07-29: Entry scaling was replaced by a 12-logical-pixel upward slide from below while preserving the short fade and immediate exit.
 
 Revision note, 2026-07-29: Socket errors now destroy the failed Quickshell socket generation and retry with capped exponential backoff; a real local-socket integration behavior proves repeated refusal, recovery, state replication, disconnect cleanup, and reconnection.
+
+Revision note, 2026-07-30: The Overview presentation now uses the quieter 32-pixel-high shared caption, a 300-pixel title cap, and four pixels of entry travel while preserving its exact gap-centered geometry and immediate exit.

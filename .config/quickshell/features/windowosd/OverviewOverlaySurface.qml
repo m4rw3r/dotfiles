@@ -52,11 +52,8 @@ Variants {
 
       title: variants.controller.title
       iconSource: variants.controller.iconSource
-      iconSize: Theme.iconGlyphLg
-      verticalPadding: Theme.nudge
-      contentSpacing: Theme.gapXs
-      titleWidthCap: 400
-      property real revealOffsetY: variants.controller.showing ? 0 : Theme.gapSm
+      titleWidthCap: 300
+      property real revealOffsetY: variants.controller.showing ? 0 : Theme.nudge
       opacity: variants.controller.showing ? 1 : 0
       anchors.horizontalCenter: parent.horizontalCenter
       anchors.bottom: parent.bottom

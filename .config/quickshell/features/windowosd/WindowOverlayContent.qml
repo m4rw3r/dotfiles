@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.icons
 import qs.theme
+import qs.ui.primitives as Ui
 
 Item {
   id: root
@@ -45,6 +46,12 @@ Item {
     id: card
 
     title: root.title
+    bgOpacity: 0.9
+    verticalPadding: Theme.gapXs
+    horizontalPadding: Theme.insetSm
+    contentSpacing: Theme.gapSm
+    // fontWeight: Font.DemiBold
+    fontSize: Ui.UiText.Size.Medium
     iconSource: IconResolver.resolve(root.appId, {
       desktopEntry: root.appId,
       appName: root.appId,

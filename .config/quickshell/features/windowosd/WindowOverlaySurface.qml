@@ -23,7 +23,7 @@ Variants {
       right: true
       bottom: true
     }
-    implicitHeight: content.implicitHeight + Theme.gapLg
+    implicitHeight: content.implicitHeight + Theme.gapMd
     exclusionMode: ExclusionMode.Ignore
     aboveWindows: true
     color: "transparent"
@@ -43,7 +43,7 @@ Variants {
       active: variants.controller.active
       anchors.horizontalCenter: parent.horizontalCenter
       anchors.bottom: parent.bottom
-      anchors.bottomMargin: Theme.gapLg
+      anchors.bottomMargin: Theme.gapMd
     }
   }
   // qmllint enable uncreatable-type

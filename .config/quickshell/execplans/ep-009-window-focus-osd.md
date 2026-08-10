@@ -8,7 +8,7 @@ This plan is maintained in accordance with `.config/opencode/skills/execplans/SK
 
 After this change, changing the focused window in Niri will briefly show a compact on-screen display containing that window's application icon and title. It will work without changing Niri keybindings: keyboard navigation, Niri's built-in touchpad gestures, pointer focus, and application-driven focus changes all converge on the same compositor focus signal and therefore produce the same display.
 
-The display will appear near the bottom center of the output containing the newly focused window, update in place during rapid navigation, and disappear after about 900 milliseconds. It will not accept pointer or keyboard input, reserve screen space, appear when Quickshell first starts, or compete with the launcher and control center. A user can see the result by repeatedly pressing the existing `Mod+H`, `Mod+J`, `Mod+K`, or `Mod+L` bindings, using the three-finger horizontal touchpad gesture, or clicking another window.
+The display will appear near the bottom center of the output containing the newly focused window, update in place during rapid navigation, and disappear after about 700 milliseconds. It will not accept pointer or keyboard input, reserve screen space, appear when Quickshell first starts, or compete with the launcher and control center. A user can see the result by repeatedly pressing the existing `Mod+H`, `Mod+J`, `Mod+K`, or `Mod+L` bindings, using the three-finger horizontal touchpad gesture, or clicking another window.
 
 ## Progress
 
@@ -21,6 +21,7 @@ The display will appear near the bottom center of the output containing the newl
 - [x] (2026-07-29T12:42:59Z) Updated current documentation and passed the complete suite: 116 QML files linted, 87 ordinary tests passed, and 23 integration behaviors passed with no failures, skips, or blacklisted tests.
 - [x] (2026-07-29T12:50:42Z) Reduced the card footprint, contrast, and motion distance after live user feedback requested a subtler OSD.
 - [x] (2026-07-29T12:53:59Z) Made only the panel background translucent while retaining full-opacity icon and title rendering.
+- [x] (2026-07-30T08:05:34Z) Further demoted both window-identity presentations with a 32-pixel-high shared caption, quieter typography and fill, less width, and restrained motion; shortened and lowered the transient OSD. Focused lint and the complete 120-file, 87-ordinary-test, 31-integration-behavior suite pass, and the latest natural reload has no window-OSD diagnostics.
 - [ ] Complete live visual acceptance (completed: natural reload has no feature errors, initial focus produced no surface, and idle Niri layers contain no `quickshell-window-osd`; remaining: direct keyboard, pointer, touchpad, fullscreen, overlay-blocking, input, and multi-output observations).
 
 ## Surprises & Discoveries
@@ -81,9 +82,13 @@ The display will appear near the bottom center of the output containing the newl
   Rationale: the original 48-pixel icon, large title, strong border, and 12-pixel translation made routine focus feedback too prominent. A 36-pixel icon, medium title, subtle border, tighter insets, 90% panel-background alpha, and four-pixel translation preserve recognition while keeping the icon and title crisp and competing less with application content.
   Date/Author: 2026-07-29 / User and OpenCode
 
+- Decision: supersede the first compact treatment with a lightweight shared caption and a shorter transient lifetime.
+  Rationale: a 24-pixel icon, 12-pixel medium-weight title, 72% panel fill, 12-pixel radius, and tighter bounds reduce visual mass without lowering content opacity. A 700-millisecond lifetime and 16-pixel output inset make routine focus changes less persistent and peripheral while preserving legibility.
+  Date/Author: 2026-07-30 / User and OpenCode
+
 ## Outcomes & Retrospective
 
-The implementation is Code complete. The resident controller snapshots the compositor's focused toplevel, the compact low-contrast card resolves the application icon and title, and normally-unmapped per-output overlay surfaces present it without input or layout reservations. The complete automated suite passes, the resident shell reloaded naturally without feature diagnostics, and idle Niri layer inspection confirms the OSD is absent after settling. Direct visual, input, fullscreen, and multi-output observations remain before this plan can be marked Implemented. No Niri configuration, Niri source, systemd unit, external package, process, IPC target, or keybinding changed.
+The implementation is Code complete. The resident controller snapshots the compositor's focused toplevel, the lightweight low-contrast caption resolves the application icon and title, and normally-unmapped per-output overlay surfaces present it without input or layout reservations. The complete automated suite passes, the resident shell reloaded naturally without feature diagnostics, and idle Niri layer inspection confirms the OSD is absent after settling. Direct visual, input, fullscreen, and multi-output observations remain before this plan can be marked Implemented. No Niri configuration, Niri source, systemd unit, external package, process, IPC target, or keybinding changed.
 
 ## Context and Orientation
 
@@ -107,7 +112,7 @@ The pre-change toolchain is Quickshell 0.3.0, Niri `26.04 (v26.04-36-g49fc6117-m
 
 ## Plan of Work
 
-First add `features/windowosd/WindowOverlayController.qml` as a resident, nonvisual `Item`. Give it an overridable `focusedToplevel` property whose production default is `ToplevelManager.activeToplevel`; this keeps production wiring direct while allowing tests to inject plain fixture objects. The controller must expose snapshot properties `title`, `appId`, and `targetScreen`, plus `active` and `overlayBlocked` state. It must own a single-shot hide timer with a production interval of 900 milliseconds.
+First add `features/windowosd/WindowOverlayController.qml` as a resident, nonvisual `Item`. Give it an overridable `focusedToplevel` property whose production default is `ToplevelManager.activeToplevel`; this keeps production wiring direct while allowing tests to inject plain fixture objects. The controller must expose snapshot properties `title`, `appId`, and `targetScreen`, plus `active` and `overlayBlocked` state. It must own a single-shot hide timer with a production interval of 700 milliseconds.
 
 On construction, the controller must snapshot an already-focused toplevel without revealing the OSD, then mark itself initialized. On every later non-null `focusedToplevel` change, snapshot bounded strings and choose the first advertised screen. If no screen is advertised, use the first current `Quickshell.screens` entry when available. Use the application ID when the title is blank, and use `Untitled window` only when both are blank. If `overlayBlocked` is false, set `active` and restart the hide timer. If blocked, update the snapshot but remain inactive. A null transition must neither clear the snapshot nor restart the timer. Changing `overlayBlocked` to true must immediately deactivate the OSD and stop its timer; changing it back must not reveal old state.
 
@@ -115,11 +120,11 @@ Add `tests/integration/case_window_overlay_controller.qml` before composing any 
 
 Next add `features/windowosd/WindowOverlayContent.qml`. Its public properties must be plain snapshot values: `title`, `appId`, and `active`. Follow the volume content's lifecycle pattern by exposing `presentationVisible`, which remains true while either the controller is active or an exit animation has not settled. Use opacity and a small downward translation for entrance and exit; use `Theme.motionFast` and `Theme.motionBase` rather than new timing tokens.
 
-The visual should be a bottom-center horizontal card built from `Ui.UiSurface`, with a 90%-opaque `Theme.panelOverlay`-derived background, `Theme.radiusMd`, `Theme.stroke`, and `Theme.borderSubtle`. Keep icon and text opacity independent from the translucent background. Use a 36 logical-pixel icon, tight vertical padding, and one `Ui.UiText` title at `Size.Medium` with demi-bold weight. Cap the title area near 440 logical pixels, force one line, and use `Text.ElideRight`. Resolve the icon through `Ui.ResolvedIconImage` with the snapshot application ID supplied as `icon`, `desktopEntry`, and `appName`, and use `application-x-executable` as the fallback so the existing alias resolves to the local generic application glyph. Do not display the application ID as redundant secondary text.
+The visual should be a bottom-center horizontal caption built from `Ui.UiSurface`, with a 72%-opaque `Theme.panelOverlay`-derived background, `Theme.radiusSm`, `Theme.stroke`, and `Theme.borderSubtle`. Keep icon and text opacity independent from the translucent background. Use a 24 logical-pixel icon, four-pixel vertical padding, and one `Ui.UiText` title at `Size.Small` with medium weight. Cap the title area near 360 logical pixels, force one line, and use `Text.ElideRight`. Resolve the icon through `Ui.ResolvedIconImage` with the snapshot application ID supplied as `icon`, `desktopEntry`, and `appName`, and use `application-x-executable` as the fallback so the existing alias resolves to the local generic application glyph. Do not display the application ID as redundant secondary text.
 
 Add `tests/integration/case_window_overlay.qml` to characterize content lifecycle. It must prove that `presentationVisible` outlives the fade after `active` becomes false and that reactivation during the exit animation keeps the presentation mapped. Add both new cases to `integration.qml`, increase `expectedTestCount` from 16 to 23, and change the expected marker in `scripts/check-integration` from 16 to 23. The seven added behaviors are five controller tests and two content-lifecycle tests.
 
-Then add `features/windowosd/WindowOverlaySurface.qml` with a `Variants` root over `Quickshell.screens`. Each delegate is a `PanelWindow` whose `modelData` is its screen and whose required controller is the shared `WindowOverlayController`. Anchor each window left, right, and bottom; keep its height content-sized plus bottom margin; use a transparent color, `ExclusionMode.Ignore`, `aboveWindows: true`, `WlrLayer.Overlay`, `WlrKeyboardFocus.None`, and namespace `quickshell-window-osd`. Set an empty `Region` as the input mask. A delegate is visible only when its screen equals the controller's retained `targetScreen` and its content's `presentationVisible` is true. Place content at horizontal center with `Theme.gapLg` below it.
+Then add `features/windowosd/WindowOverlaySurface.qml` with a `Variants` root over `Quickshell.screens`. Each delegate is a `PanelWindow` whose `modelData` is its screen and whose required controller is the shared `WindowOverlayController`. Anchor each window left, right, and bottom; keep its height content-sized plus bottom margin; use a transparent color, `ExclusionMode.Ignore`, `aboveWindows: true`, `WlrLayer.Overlay`, `WlrKeyboardFocus.None`, and namespace `quickshell-window-osd`. Set an empty `Region` as the input mask. A delegate is visible only when its screen equals the controller's retained `targetScreen` and its content's `presentationVisible` is true. Place content at horizontal center with `Theme.gapMd` below it.
 
 Modify `shell.qml` to import `qs.features.windowosd as WindowOsdFeature`, create one resident `WindowOverlayController`, and set `overlayBlocked` whenever `root.activeOverlay` is nonempty. Create one `WindowOverlaySurface` using that controller alongside the other feature surfaces. Keep protocol observation inside the feature and keep `shell.qml` limited to composition and cross-feature overlay coordination. Do not add an IPC target, spawn a process, or touch `.config/niri/config.kdl`.
 
@@ -209,7 +214,7 @@ Behavioral acceptance requires all of the following observations in the live Nir
 - The first active window observed during Quickshell startup or hot reload does not produce an OSD.
 - Every later focused-window change shows one card with the destination window's icon and title.
 - Blank titles fall back to application ID, and unresolved icons use the generic application glyph rather than an empty image.
-- Repeated navigation updates one card and restarts its approximately 900 millisecond lifetime.
+- Repeated navigation updates one card and restarts its approximately 700 millisecond lifetime.
 - Keyboard, touchpad gesture, pointer, fullscreen, and application-driven focus paths behave consistently.
 - The card appears only on the newly focused window's output and remains above fullscreen content.
 - The card neither receives keyboard focus nor intercepts pointer/touch input and does not alter tiled layout dimensions.
@@ -265,7 +270,7 @@ Installed versions:
     property string title: ""
     property string appId: ""
     property var targetScreen: null
-    property int hideDelayMs: 900
+    property int hideDelayMs: 700
 
 It must expose behavior equivalent to `snapshotToplevel(toplevel)` and `revealFocusedToplevel()`, though exact private function names are not compatibility contracts. The test must be able to inject fixture toplevels and shorten `hideDelayMs` without changing production defaults.
 
@@ -289,3 +294,5 @@ Revision note, 2026-07-29: Implementation completed through automated and natura
 Revision note, 2026-07-29: The presentation specification was reduced in size, contrast, and motion distance in response to the user's initial live feedback that the OSD should be subtler.
 
 Revision note, 2026-07-29: Panel transparency now applies to the surface fill rather than the entire card so application content can show through without reducing icon or title clarity.
+
+Revision note, 2026-07-30: The shared identity visual became a 32-pixel-high caption with a 24-pixel icon, small medium-weight title, 72% fill, and narrower bounds. The transient presentation now lasts 700 milliseconds and sits 16 pixels from the output edge.

@@ -16,3 +16,4 @@
 - Do not try to fill gaps in your knowledge with overzealous assumptions.
 - When in doubt: Slow down, double-check context, and only touch what was explicitly asked for.
 - If a task seems to require extra changes, pause and ask before proceeding.
+- Prefer destructuring when accessing multiple fields from the same value.

@@ -702,3 +702,9 @@ cursor {
     hide-when-typing
     hide-after-inactive-ms 3000
 }
+
+debug {
+    // We need to allow old serials for notifications from Kitty to be able to
+    // trigger focus.
+    honor-xdg-activation-with-invalid-serial
+}

@@ -11,6 +11,7 @@ Item {
   property int maximumAppNameLength: 128
   property int maximumDesktopEntryLength: 256
   property int maximumAppIconLength: 512
+  property int maximumCategoryLength: 1024
   property int maximumSummaryLength: 512
   property int maximumBodyLength: 4096
   property int maximumActionLabelLength: 20
@@ -68,6 +69,13 @@ Item {
     return Number.isInteger(value) && value > 0 ? value : 0;
   }
 
+  function stringHint(hints: var, name: string, limit: int): string {
+    if (!hints || name === "")
+      return "";
+    const value = hints[name];
+    return typeof value === "string" ? value.slice(0, limit) : "";
+  }
+
   function notificationForUid(uid: int): var {
     return liveNotifications[String(uid)] || null;
   }
@@ -106,6 +114,7 @@ Item {
       summary: bounded(notification.summary, maximumSummaryLength),
       body: bounded(notification.body, maximumBodyLength),
       image: NotificationPolicy.safeImageSource(notification.image, maximumImageSourceLength),
+      category: stringHint(notification.hints, "category", maximumCategoryLength),
       niriWindowId: integerHint(notification.hints, "x-niri-window-id"),
       receivedAt,
       toastExpiresAt: toastPaused ? 0 : deadlines.toastExpiresAt,

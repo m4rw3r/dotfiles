@@ -1,5 +1,7 @@
 .pragma library
 
+const notificationGroupPrefix = "x-quickshell-group:";
+
 function appLabel(entry) {
     if (!entry)
         return "Notifications";
@@ -8,6 +10,38 @@ function appLabel(entry) {
     if (entry.desktopEntry)
         return entry.desktopEntry;
     return "Notification";
+}
+
+function notificationGroup(entry) {
+    const category = entry && typeof entry.category === "string" ? entry.category : "";
+    if (!category.startsWith(notificationGroupPrefix))
+        return null;
+
+    let metadata;
+    try {
+        metadata = JSON.parse(category.slice(notificationGroupPrefix.length));
+    } catch (_) {
+        return null;
+    }
+
+    if (!metadata || metadata.version !== 1 || typeof metadata.key !== "string"
+            || typeof metadata.label !== "string")
+        return null;
+
+    const key = metadata.key.trim();
+    const label = metadata.label.replace(/\s+/g, " ").trim();
+    if (key === "" || key.length > 255 || label === "" || label.length > 255)
+        return null;
+
+    return {
+        key: `notification-group:${key}`,
+        label
+    };
+}
+
+function groupLabel(entry) {
+    const group = notificationGroup(entry);
+    return group ? group.label : appLabel(entry);
 }
 
 function summaryLabel(entry) {
@@ -44,6 +78,9 @@ function ageLabel(entry, now) {
 function sourceKey(entry) {
     if (!entry)
         return "notifications";
+    const group = notificationGroup(entry);
+    if (group)
+        return group.key;
     if (entry.desktopEntry)
         return `desktop:${entry.desktopEntry}`;
     if (entry.appName)
@@ -99,7 +136,7 @@ function buildGroups(entries, criticalUrgency) {
                 entryCount: 0,
                 unreadCount: 0,
                 criticalUnreadCount: 0,
-                appName: appLabel(entry)
+                label: groupLabel(entry)
             });
         }
 

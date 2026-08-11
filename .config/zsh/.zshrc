@@ -238,7 +238,11 @@ _set_niri_window_env_once() {
   fi
 }
 
-add-zsh-hook precmd _set_niri_window_env_once
+# Not applicable if we are running Kitty as a single instance, and kitty has
+# OSC and kitten to notify with the correct default action to request focus
+if [[ -z ${KITTY_PID:-} ]]; then
+	add-zsh-hook precmd _set_niri_window_env_once
+fi
 
 eval "$(starship init zsh)"
 

@@ -89,15 +89,62 @@ resolve_niri_window_metadata() {
     find_niri_window_metadata "$terminal_pid"
 }
 
+add_default_notification_group() {
+    [[ "$has_category" == 0 && -n "$source_pid" ]] || return 0
+
+    local group_prefix
+    local group_label
+
+    case "$app_name" in
+        Pi)
+            group_prefix=pi
+            group_label=Pi
+            ;;
+        OpenCode)
+            group_prefix=oc
+            group_label=OC
+            ;;
+        Codex)
+            group_prefix=codex
+            group_label=Codex
+            ;;
+        *)
+            return 0
+            ;;
+    esac
+
+    command -v jq >/dev/null 2>&1 || return 0
+    command -v readlink >/dev/null 2>&1 || return 0
+    command -v sha256sum >/dev/null 2>&1 || return 0
+
+    local project_path
+    local project_name
+    local project_id
+    local metadata
+
+    project_path=$(readlink -f "/proc/$source_pid/cwd") || return 0
+    project_name=${project_path##*/}
+    [[ -n "$project_name" ]] || project_name=$project_path
+    project_id=$(printf '%s' "$project_path" | sha256sum)
+    project_id=${project_id%% *}
+    metadata=$(jq -cn \
+        --arg key "$group_prefix:$project_id" \
+        --arg label "$group_label - $project_name" \
+        '{version: 1, key: $key, label: $label}')
+    notify_args=(--category "x-quickshell-group:$metadata" "${notify_args[@]}")
+}
+
 command -v notify-send >/dev/null 2>&1
 
 source_pid=
 show_help=0
+app_name=
+has_category=0
 notify_args=()
 
 while (($#)); do
     case "$1" in
-        --help|-?)
+        --help|-\?)
             show_help=1
             notify_args+=("$1")
             shift
@@ -115,6 +162,36 @@ while (($#)); do
             source_pid=${1#--pid=}
             shift
             ;;
+        --app-name|-a)
+            (($# >= 2)) || {
+                printf '%s\n' "notify-send-focus: $1 requires a value" >&2
+                exit 2
+            }
+
+            app_name=$2
+            notify_args+=("$1" "$2")
+            shift 2
+            ;;
+        --app-name=*)
+            app_name=${1#--app-name=}
+            notify_args+=("$1")
+            shift
+            ;;
+        --category|-c)
+            (($# >= 2)) || {
+                printf '%s\n' "notify-send-focus: $1 requires a value" >&2
+                exit 2
+            }
+
+            has_category=1
+            notify_args+=("$1" "$2")
+            shift 2
+            ;;
+        --category=*|-c?*)
+            has_category=1
+            notify_args+=("$1")
+            shift
+            ;;
         *)
             notify_args+=("$1")
             shift
@@ -129,6 +206,8 @@ if (( show_help )); then
     printf '  --pid PID                     Same as --pid=PID.\n'
     exit 0
 fi
+
+add_default_notification_group
 
 window_metadata=$(resolve_niri_window_metadata) || notify
 window_id=${window_metadata%%$'\t'*}

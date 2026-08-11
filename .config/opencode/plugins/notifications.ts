@@ -2,6 +2,7 @@ import type { PluginInput, Hooks } from "@opencode-ai/plugin";
 import type { Event, OpencodeClient, Permission } from "@opencode-ai/sdk";
 
 import process from "node:process";
+import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -44,6 +45,8 @@ async function bellNotification(): Promise<void> {
 }
 
 const NOTIFICATION_GROUP = "OpenCode";
+const NOTIFICATION_GROUP_PREFIX = "x-quickshell-group:";
+const MAX_NOTIFICATION_GROUP_LABEL_LENGTH = 255;
 const THROTTLE_MS = 5000;
 /**
  * Timer for already triggered notifications, to avoid spam.
@@ -63,6 +66,25 @@ async function sendNotification(ctx: Context, info: Info): Promise<void> {
   await sendNotificationImpl(ctx, info);
 }
 
+function notificationGroupLabel(value: string): string {
+  const label = value.slice(0, MAX_NOTIFICATION_GROUP_LABEL_LENGTH);
+  return /[\uD800-\uDBFF]$/.test(label) ? label.slice(0, -1) : label;
+}
+
+function notificationGroup(ctx: Context): string {
+  let canonicalProjectPath = path.resolve(ctx.projectPath);
+  try {
+    canonicalProjectPath = fs.realpathSync.native(canonicalProjectPath);
+  } catch {}
+  const projectId = crypto.createHash("sha256").update(canonicalProjectPath).digest("hex");
+  const projectName = path.basename(canonicalProjectPath) || ctx.projectName;
+  return `${NOTIFICATION_GROUP_PREFIX}${JSON.stringify({
+    version: 1,
+    key: `oc:${projectId}`,
+    label: notificationGroupLabel(`OC - ${projectName}`),
+  })}`;
+}
+
 /**
  * Sends a desktop notification for the Kitty Terminal.
  *
@@ -71,8 +93,9 @@ async function sendNotification(ctx: Context, info: Info): Promise<void> {
 async function kittyNotification(ctx: Context, info: Info): Promise<void> {
   const identifier = crypto.randomUUID();
   const title = info.title ?? ctx.projectName;
+  const category = Buffer.from(notificationGroup(ctx), "utf8").toString("base64");
   // a=focus is default
-  const props = `i=${identifier}:g=${btoa(NOTIFICATION_GROUP)}:o=unfocused`
+  const props = `i=${identifier}:o=unfocused:t=${category}`
   const titleEscape = `\x1b]99;${props}:d=0:p=title;${title}\x1b\\`;
   const bodyEscape = `\x1b]99;${props}:d=1:p=body;${info.body}\x1b\\`;
 
@@ -95,6 +118,8 @@ async function linuxNotification(ctx: Context, info: Info): Promise<void> {
       ] : []),
       "--app-name",
       NOTIFICATION_GROUP,
+      "--category",
+      notificationGroup(ctx),
       "--icon",
       "utilities-terminal",
       title,

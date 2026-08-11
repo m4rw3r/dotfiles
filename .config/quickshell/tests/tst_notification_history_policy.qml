@@ -17,6 +17,40 @@ TestCase {
         compare(NotificationHistoryPolicy.branchKind(data.group), data.expected);
     }
 
+    function test_groupPayloadsEqual() {
+        const firstEntry = { uid: 1 };
+        const secondEntry = { uid: 2 };
+        const original = {
+            key: "app:test",
+            label: "Test",
+            latestEntry: firstEntry,
+            entries: [firstEntry, secondEntry],
+            entryCount: 2,
+            unreadCount: 1,
+            criticalUnreadCount: 0
+        };
+        const equivalent = Object.assign({}, original, { entries: [firstEntry, secondEntry] });
+
+        verify(NotificationHistoryPolicy.groupPayloadsEqual(original, original));
+        verify(NotificationHistoryPolicy.groupPayloadsEqual(original, equivalent));
+        verify(!NotificationHistoryPolicy.groupPayloadsEqual(original, Object.assign({}, equivalent, {
+            entries: [firstEntry, { uid: 2 }]
+        })));
+        verify(!NotificationHistoryPolicy.groupPayloadsEqual(original, Object.assign({}, equivalent, {
+            entries: [secondEntry, firstEntry]
+        })));
+        verify(!NotificationHistoryPolicy.groupPayloadsEqual(original, Object.assign({}, equivalent, {
+            label: "Changed"
+        })));
+        verify(!NotificationHistoryPolicy.groupPayloadsEqual(original, Object.assign({}, equivalent, {
+            futureField: true
+        })));
+        verify(!NotificationHistoryPolicy.groupPayloadsEqual(original, null));
+        compare(original.entries.length, 2);
+        verify(original.entries[0] === firstEntry);
+        verify(equivalent.entries[1] === secondEntry);
+    }
+
     function test_pruneBooleanState() {
         const state = { retained: true, removed: false, "42": false, invalid: "true" };
         const validKeys = { retained: true, "42": true, invalid: true };

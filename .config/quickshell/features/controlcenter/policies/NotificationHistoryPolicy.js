@@ -4,6 +4,41 @@ function branchKind(group) {
     return group && group.entryCount === 1 ? "single" : "group";
 }
 
+function groupPayloadsEqual(left, right) {
+    if (left === right)
+        return true;
+    if (!left || !right || typeof left !== "object" || typeof right !== "object")
+        return false;
+
+    const leftKeys = Object.keys(left);
+    const rightKeys = Object.keys(right);
+    if (leftKeys.length !== rightKeys.length)
+        return false;
+
+    for (let index = 0; index < leftKeys.length; index += 1) {
+        const key = leftKeys[index];
+        if (!Object.prototype.hasOwnProperty.call(right, key))
+            return false;
+        if (key !== "entries") {
+            if (left[key] !== right[key])
+                return false;
+            continue;
+        }
+
+        const leftEntries = left.entries;
+        const rightEntries = right.entries;
+        if (!Array.isArray(leftEntries) || !Array.isArray(rightEntries)
+                || leftEntries.length !== rightEntries.length)
+            return false;
+        for (let entryIndex = 0; entryIndex < leftEntries.length; entryIndex += 1) {
+            if (leftEntries[entryIndex] !== rightEntries[entryIndex])
+                return false;
+        }
+    }
+
+    return true;
+}
+
 function pruneBooleanState(state, validKeys) {
     const source = state || {};
     const allowed = validKeys || {};

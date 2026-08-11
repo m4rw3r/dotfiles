@@ -16,9 +16,9 @@ Components.ControlCenterPopover {
   id: popover
 
   required property Controllers.ControlCenterNotificationsController controller
-  property var historyGroups: []
   property real lastStableHistoryContentY: 0
   property real pendingHistoryContentY: 0
+  property bool historyReconciliationScheduled: false
   property bool historyContentYRestoreScheduled: false
   property int historyModelGeneration: 0
   property int pendingHistoryRestoreGeneration: 0
@@ -31,33 +31,78 @@ Components.ControlCenterPopover {
 
   onVisibleChanged: {
     if (visible) {
-      replaceHistoryGroupsPreservingContentY();
+      reconcileHistoryGroupsPreservingContentY();
       return;
     }
 
+    historyReconciliationScheduled = false;
     historyModelGeneration += 1;
     historyContentYRestoreScheduled = false;
   }
   onControllerChanged: {
     if (visible)
-      replaceHistoryGroupsPreservingContentY();
+      reconcileHistoryGroupsPreservingContentY();
   }
 
   function withAlpha(color, alpha) {
     return Qt.rgba(color.r, color.g, color.b, alpha);
   }
 
-  function replaceHistoryGroupsPreservingContentY() {
+  function scheduleHistoryReconciliation() {
+    if (!visible || historyReconciliationScheduled)
+      return;
+    historyReconciliationScheduled = true;
+    Qt.callLater(runScheduledHistoryReconciliation);
+  }
+
+  function runScheduledHistoryReconciliation() {
+    if (!historyReconciliationScheduled)
+      return;
+    historyReconciliationScheduled = false;
+    reconcileHistoryGroupsPreservingContentY();
+  }
+
+  function cancelPendingHistoryRestore() {
+    if (historyContentYRestoreScheduled) {
+      historyModelGeneration += 1;
+      historyContentYRestoreScheduled = false;
+    }
+    if (Number.isFinite(notificationViewport.contentY))
+      lastStableHistoryContentY = notificationViewport.contentY;
+  }
+
+  function reconcileHistoryGroupsPreservingContentY() {
     if (!visible)
       return;
 
-    if (!historyContentYRestoreScheduled)
+    if (notificationViewport.moving || notificationScrollBar.pressed) {
+      cancelPendingHistoryRestore();
+      historyModelController.reconcile(controller.groups);
+      return;
+    }
+
+    const restorationAlreadyScheduled = historyContentYRestoreScheduled;
+    if (!restorationAlreadyScheduled) {
       pendingHistoryContentY = lastStableHistoryContentY;
+      historyContentYRestoreScheduled = true;
+    }
+
+    let changed = false;
+    try {
+      changed = historyModelController.reconcile(controller.groups);
+    } catch (error) {
+      if (!restorationAlreadyScheduled)
+        historyContentYRestoreScheduled = false;
+      throw error;
+    }
+    if (!changed) {
+      if (!restorationAlreadyScheduled)
+        historyContentYRestoreScheduled = false;
+      return;
+    }
 
     historyModelGeneration += 1;
     pendingHistoryRestoreGeneration = historyModelGeneration;
-    historyContentYRestoreScheduled = true;
-    historyGroups = controller.groups;
     Qt.callLater(restoreHistoryContentY, pendingHistoryRestoreGeneration, false);
   }
 
@@ -67,6 +112,11 @@ Components.ControlCenterPopover {
         || !historyContentYRestoreScheduled
         || !visible)
       return;
+
+    if (notificationViewport.moving || notificationScrollBar.pressed) {
+      cancelPendingHistoryRestore();
+      return;
+    }
 
     const contentHeightBeforeLayout = notificationViewport.contentHeight;
     notificationViewport.forceLayout();
@@ -99,6 +149,10 @@ Components.ControlCenterPopover {
     size: UiText.Size.ExtraSmall
     tone: UiText.Tone.Muted
     font.weight: Font.DemiBold
+  }
+
+  Controllers.NotificationHistoryModelController {
+    id: historyModelController
   }
 
   component NotificationRowFrame: Item {
@@ -605,7 +659,7 @@ Components.ControlCenterPopover {
 
     function onRevisionChanged() {
       if (popover.visible)
-        popover.replaceHistoryGroupsPreservingContentY();
+        popover.scheduleHistoryReconciliation();
     }
   }
 
@@ -638,8 +692,9 @@ Components.ControlCenterPopover {
           ? emptyNotificationsState.implicitHeight
           : Math.min(popover.viewportMaxHeight, Math.max(Theme.controlSm, contentHeight))
         clip: true
-        model: popover.visible ? popover.historyGroups : []
+        model: popover.visible ? historyModelController.model : null
         spacing: Theme.gapXs
+        currentIndex: -1
         reuseItems: false
         cacheBuffer: height
         boundsBehavior: Flickable.StopAtBounds
@@ -648,26 +703,36 @@ Components.ControlCenterPopover {
           if (popover.visible && !popover.historyContentYRestoreScheduled && Number.isFinite(contentY))
             popover.lastStableHistoryContentY = contentY;
         }
+        onMovementStarted: {
+          popover.cancelPendingHistoryRestore();
+        }
 
         ScrollBar.vertical: ScrollBar {
+          id: notificationScrollBar
+
           policy: ScrollBar.AsNeeded
+          onPressedChanged: {
+            if (pressed)
+              popover.cancelPendingHistoryRestore();
+          }
         }
 
         delegate: Loader {
           id: historyBranchLoader
 
-          required property var modelData
+          required property string groupKey
+          readonly property var sourceGroup: historyModelController.groupForKey(groupKey)
 
           width: ListView.view.width
           height: item ? (item as Item).implicitHeight : 0
-          sourceComponent: NotificationHistoryPolicy.branchKind(modelData) === "single"
+          sourceComponent: NotificationHistoryPolicy.branchKind(sourceGroup) === "single"
             ? singleNotificationBranchComponent
             : groupedNotificationBranchComponent
 
           Binding {
             target: historyBranchLoader.item
             property: "sourceGroup"
-            value: historyBranchLoader.modelData
+            value: historyBranchLoader.sourceGroup
             when: historyBranchLoader.item !== null
           }
         }

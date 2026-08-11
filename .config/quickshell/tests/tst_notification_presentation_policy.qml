@@ -50,14 +50,37 @@ TestCase {
 
   function test_sameProjectGroupsAcrossNotifications() {
     const category = notificationGroupCategory(`oc:${"c".repeat(64)}`, "OC - kitty");
-    const groups = PresentationPolicy.buildGroups([
-      entry({ category, summary: "Done" }),
-      entry({ category, summary: "Input required" })
-    ], 2);
+    const latestEntry = entry({ category, summary: "Done" });
+    const earlierEntry = entry({ category, summary: "Input required" });
+    const groups = PresentationPolicy.buildGroups([latestEntry, earlierEntry], 2);
 
     compare(groups.length, 1);
     compare(groups[0].label, "OC - kitty");
     compare(groups[0].entryCount, 2);
+    verify(groups[0].latestEntry === latestEntry);
+    verify(groups[0].entries[0] === latestEntry);
+    verify(groups[0].entries[1] === earlierEntry);
+  }
+
+  function test_groupOrderFollowsNewestEntry() {
+    const firstCategory = notificationGroupCategory("first", "First");
+    const secondCategory = notificationGroupCategory("second", "Second");
+    const firstLatest = entry({ category: firstCategory, summary: "First latest" });
+    const firstEarlier = entry({ category: firstCategory, summary: "First earlier" });
+    const secondLatest = entry({ category: secondCategory, summary: "Second latest" });
+
+    const firstOrder = PresentationPolicy.buildGroups([firstLatest, secondLatest, firstEarlier], 2);
+    compare(firstOrder[0].label, "First");
+    compare(firstOrder[1].label, "Second");
+    verify(firstOrder[0].entries[0] === firstLatest);
+    verify(firstOrder[0].entries[1] === firstEarlier);
+
+    const newSecondEntry = entry({ category: secondCategory, summary: "Second newest" });
+    const secondOrder = PresentationPolicy.buildGroups([newSecondEntry, firstLatest, secondLatest, firstEarlier], 2);
+    compare(secondOrder[0].label, "Second");
+    compare(secondOrder[1].label, "First");
+    verify(secondOrder[0].entries[0] === newSecondEntry);
+    verify(secondOrder[0].entries[1] === secondLatest);
   }
 
   function test_invalidAndOrdinaryCategoriesUseApplicationFallback() {

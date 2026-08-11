@@ -205,7 +205,6 @@ Components.ControlCenterPopover {
     readonly property bool hasPrimaryAction: actions.length > 0
     readonly property bool rowClickable: hasFocusTarget || hasPrimaryAction
     property bool dividerVisible: false
-    property int frameHorizontalPadding: Theme.gapSm
     readonly property bool actionsExpanded: !!(entry && popover.controller.isActionExpanded(entry.uid))
     readonly property real detailInset: showSourceBadge ? Theme.controlSm + Theme.gapSm : 0
 
@@ -220,7 +219,6 @@ Components.ControlCenterPopover {
       width: parent.width
       critical: card.critical
       clickable: card.rowClickable
-      horizontalPadding: card.frameHorizontalPadding
       onClicked: popover.controller.activateEntry(card.entry.uid)
 
       Row {
@@ -299,11 +297,20 @@ Components.ControlCenterPopover {
           id: closeButton
 
           anchors.verticalCenter: parent.verticalCenter
+          implicitWidth: Theme.controlSm
+          implicitHeight: Theme.controlSm
           variant: Controls.IconButton.Variant.Minimal
           iconName: "x"
+          ToolTip.visible: closeButtonHover.hovered
+          ToolTip.text: "Dismiss notification"
+          ToolTip.delay: 500
           onClicked: {
             popover.controller.collapseAction(card.entry.uid);
             popover.controller.forgetEntry(card.entry.uid);
+          }
+
+          HoverHandler {
+            id: closeButtonHover
           }
         }
       }
@@ -436,9 +443,18 @@ Components.ControlCenterPopover {
           visible: groupSection.expandable
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
+          implicitWidth: Theme.controlSm
+          implicitHeight: Theme.controlSm
           variant: Controls.IconButton.Variant.Minimal
-          iconName: "x"
+          iconName: "trash-2"
+          ToolTip.visible: groupClearButtonHover.hovered
+          ToolTip.text: groupSection.group ? `Clear ${groupSection.group.entryCount} notifications` : "Clear notifications"
+          ToolTip.delay: 500
           onClicked: popover.controller.clearGroup(groupSection.group.key)
+
+          HoverHandler {
+            id: groupClearButtonHover
+          }
         }
 
         Item {
@@ -512,11 +528,12 @@ Components.ControlCenterPopover {
               anchors.leftMargin: groupUnreadDot.visible ? Theme.gapXs : 0
               anchors.right: parent.right
               anchors.verticalCenter: parent.verticalCenter
-              text: groupSection.group ? groupSection.group.appName : "Notifications"
+              text: groupSection.group ? groupSection.group.label : "Notifications"
               size: UiText.Size.ExtraSmall
               tone: UiText.Tone.Muted
               font.weight: Font.DemiBold
               elide: Text.ElideRight
+              textFormat: Text.PlainText
             }
           }
 
@@ -558,7 +575,6 @@ Components.ControlCenterPopover {
             required property var modelData
             entry: modelData
             showSourceBadge: false
-            frameHorizontalPadding: 0
             dividerVisible: groupSection.group ? index < groupSection.group.entries.length - 1 : false
           }
         }

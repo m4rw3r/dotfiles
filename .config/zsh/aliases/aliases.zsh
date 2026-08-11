@@ -33,6 +33,8 @@ alias dive="docker run -ti --rm  -v /var/run/docker.sock:/var/run/docker.sock do
 alias wget=wget --hsts-file="$XDG_CACHE_HOME/wget-hsts"
 # Clear with clearing scrollback as well in multiple terminals (Kitty, iTerm2, Apple Terminal)
 alias clear="printf '\\033[2J\\033[3J\\033[1;1H'"
+# Prune docker
+alias docker-prune="docker system prune -af && docker volume prune -af && docker buildx prune -af"
 
 # Use NeoVIM
 if command -v nvim &>/dev/null; then

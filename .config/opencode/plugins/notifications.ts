@@ -1,5 +1,12 @@
 import type { PluginInput, Hooks } from "@opencode-ai/plugin";
-import type { Event, OpencodeClient, Permission } from "@opencode-ai/sdk";
+import type { Event, OpencodeClient } from "@opencode-ai/sdk";
+import type {
+  EventPermissionAsked,
+  EventPermissionReplied,
+  EventQuestionAsked,
+  EventQuestionRejected,
+  EventQuestionReplied,
+} from "@opencode-ai/sdk/v2";
 
 import process from "node:process";
 import fs from "node:fs";
@@ -12,6 +19,9 @@ interface Context {
   projectName: string;
   projectPath: string,
   client: OpencodeClient,
+  questionNotifications: Map<string, RequestNotification>,
+  permissionNotifications: Map<string, RequestNotification>,
+  throttledUntil: number,
 }
 
 interface Info {
@@ -19,10 +29,14 @@ interface Info {
   body: string,
 }
 
+interface RequestNotification {
+  sessionID: string,
+}
+
 type SendNotification = (ctx: Context, info: Info) => Promise<void>;
 
 let sendNotificationImpl: SendNotification = bellNotification;
-let notifySendCommand: string | undefined = undefined;
+let notifySendCommand: string | null | undefined = undefined;
 
 if (process.env.OPENCODE_NOTIFY?.toLowerCase() === "false") {
   sendNotificationImpl = async () => {};
@@ -48,20 +62,17 @@ const NOTIFICATION_GROUP = "OpenCode";
 const NOTIFICATION_GROUP_PREFIX = "x-quickshell-group:";
 const MAX_NOTIFICATION_GROUP_LABEL_LENGTH = 255;
 const THROTTLE_MS = 5000;
-/**
- * Timer for already triggered notifications, to avoid spam.
- */
-const timers: Record<string, NodeJS.Timeout> = {};
 
-async function sendNotification(ctx: Context, info: Info): Promise<void> {
-  if (timers[ctx.projectPath]) {
-    // We are throttled
+async function sendNotification(ctx: Context, info: Info, throttle = true): Promise<void> {
+  const now = Date.now();
+
+  if (throttle && now < ctx.throttledUntil) {
     return;
   }
 
-  timers[ctx.projectPath] = setTimeout(() => {
-    delete timers[ctx.projectPath];
-  }, THROTTLE_MS);
+  if (throttle) {
+    ctx.throttledUntil = now + THROTTLE_MS;
+  }
 
   await sendNotificationImpl(ctx, info);
 }
@@ -73,11 +84,14 @@ function notificationGroupLabel(value: string): string {
 
 function notificationGroup(ctx: Context): string {
   let canonicalProjectPath = path.resolve(ctx.projectPath);
+
   try {
     canonicalProjectPath = fs.realpathSync.native(canonicalProjectPath);
   } catch {}
+
   const projectId = crypto.createHash("sha256").update(canonicalProjectPath).digest("hex");
   const projectName = path.basename(canonicalProjectPath) || ctx.projectName;
+
   return `${NOTIFICATION_GROUP_PREFIX}${JSON.stringify({
     version: 1,
     key: `oc:${projectId}`,
@@ -173,15 +187,56 @@ async function macosNotification(ctx: Context, info: Info): Promise<void> {
   }
 }
 
-// Missing event from the `Event` type
-interface EventPermissionAsk {
-  type: "permission.asked";
-  properties: {
-    sessionID: string;
+function clearSessionRequests(ctx: Context, sessionID: string): void {
+  for (const notifications of [ctx.questionNotifications, ctx.permissionNotifications]) {
+    for (const [requestID, notification] of notifications) {
+      if (notification.sessionID === sessionID) {
+        notifications.delete(requestID);
+      }
+    }
   }
 }
 
-async function onEvent(ctx: Context, event: Event | EventPermissionAsk): Promise<void> {
+async function notifyRequest(
+  ctx: Context,
+  notifications: Map<string, RequestNotification>,
+  request: { id: string, sessionID: string },
+  body: string,
+): Promise<void> {
+  if (notifications.has(request.id)) {
+    return;
+  }
+
+  const notification = { sessionID: request.sessionID };
+
+  notifications.set(request.id, notification);
+
+  try {
+    const session = await ctx.client.session.get({ path: { id: request.sessionID } });
+
+    if (notifications.get(request.id) !== notification) {
+      return;
+    }
+
+    await sendNotification(ctx, { body, title: session.data?.title }, false);
+  } catch (error) {
+    if (notifications.get(request.id) === notification) {
+      notifications.delete(request.id);
+    }
+
+    console.error("Failed to send request notification", error);
+  }
+}
+
+type NotificationEvent =
+  | Event
+  | EventPermissionAsked
+  | EventPermissionReplied
+  | EventQuestionAsked
+  | EventQuestionReplied
+  | EventQuestionRejected;
+
+async function onEvent(ctx: Context, event: NotificationEvent): Promise<void> {
   let session;
 
   switch (event.type) {
@@ -193,14 +248,18 @@ async function onEvent(ctx: Context, event: Event | EventPermissionAsk): Promise
         return;
       }
 
-      sendNotification(ctx, {
+      await sendNotification(ctx, {
         body: "Done",
         title: session.data?.title
-      })
+      });
 
       break;
     case "session.error":
       if (event.properties.error?.name === "MessageAbortedError") {
+        if (event.properties.sessionID) {
+          clearSessionRequests(ctx, event.properties.sessionID);
+        }
+
         return;
       }
 
@@ -208,43 +267,35 @@ async function onEvent(ctx: Context, event: Event | EventPermissionAsk): Promise
         session = await ctx.client.session.get({ path: { id: event.properties.sessionID } });
       }
 
-      sendNotification(ctx, {
+      await sendNotification(ctx, {
         body: "Error",
         title: session?.data?.title,
-      })
+      });
 
       break;
+    case "session.deleted":
+      clearSessionRequests(ctx, event.properties.info.id);
+      break;
+    case "question.asked":
+      await notifyRequest(ctx, ctx.questionNotifications, event.properties, "Input required");
+      break;
+    case "question.replied":
+    case "question.rejected":
+      ctx.questionNotifications.delete(event.properties.requestID);
+      break;
     case "permission.asked":
-      // This actually happens
-      if (event.properties.sessionID) {
-        session = await ctx.client.session.get({ path: { id: event.properties.sessionID } });
-      }
-
-      sendNotification(ctx, {
-        body: `Permission required ask`,
-        title: session?.data?.title,
-      });
+      await notifyRequest(
+        ctx,
+        ctx.permissionNotifications,
+        event.properties,
+        `Permission required: ${event.properties.permission}`,
+      );
+      break;
+    case "permission.replied":
+      ctx.permissionNotifications.delete(
+        "requestID" in event.properties ? event.properties.requestID : event.properties.permissionID,
+      );
   }
-}
-
-async function onToolExecuteBefore(ctx: Context, { tool, sessionID }: { tool: string, sessionID: string }): Promise<void> {
-  if (tool === "question") {
-    const session = await ctx.client.session.get({ path: { id: sessionID } });
-
-    sendNotification(ctx, {
-      body: `Input required`,
-      title: session?.data?.title,
-    });
-  }
-}
-
-async function onPermissionAsk(ctx: Context, input: Permission): Promise<void> {
-  const session = await ctx.client.session.get({ path: { id: input.sessionID } });
-
-  sendNotification(ctx, {
-    body: `Permission required: ${input.title}`,
-    title: session?.data?.title,
-  });
 }
 
 export async function NotificationPlugin({ project, client, $, directory, worktree }: PluginInput): Promise<Hooks> {
@@ -254,11 +305,16 @@ export async function NotificationPlugin({ project, client, $, directory, worktr
     bunShell: $,
     client,
     projectPath: directory,
+    questionNotifications: new Map<string, RequestNotification>(),
+    permissionNotifications: new Map<string, RequestNotification>(),
+    throttledUntil: 0,
   };
 
   return {
     event: ({ event }) => onEvent(context, event),
-    "permission.ask": (input) => onPermissionAsk(context, input),
-    "tool.execute.before": (input) => onToolExecuteBefore(context, input),
+    dispose: async () => {
+      context.questionNotifications.clear();
+      context.permissionNotifications.clear();
+    },
   };
 }

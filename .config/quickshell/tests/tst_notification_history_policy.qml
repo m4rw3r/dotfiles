@@ -17,6 +17,19 @@ TestCase {
         compare(NotificationHistoryPolicy.branchKind(data.group), data.expected);
     }
 
+    function test_primaryAndSecondaryActions() {
+        const primary = { index: 0, primary: true, text: "Open" };
+        const firstSecondary = { index: 1, primary: false, text: "Archive" };
+        const secondSecondary = { index: 2, primary: false, text: "Mute" };
+        const actions = [firstSecondary, primary, secondSecondary];
+
+        verify(NotificationHistoryPolicy.hasPrimaryAction(actions));
+        compare(NotificationHistoryPolicy.secondaryActions(actions), [firstSecondary, secondSecondary]);
+        verify(!NotificationHistoryPolicy.hasPrimaryAction([firstSecondary]));
+        compare(NotificationHistoryPolicy.secondaryActions(null), []);
+        compare(actions, [firstSecondary, primary, secondSecondary]);
+    }
+
     function test_groupPayloadsEqual() {
         const firstEntry = { uid: 1 };
         const secondEntry = { uid: 2 };

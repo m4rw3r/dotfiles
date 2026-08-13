@@ -84,6 +84,13 @@ TestCase {
     compare(result.prunedEntries, [hiddenTransient]);
   }
 
+  function test_retentionKeepsResidentTransient() {
+    const residentTransient = entry(1, { resident: true, transient: true });
+    const result = StorePolicy.partitionForRetention([residentTransient], [], 1);
+    compare(result.keptEntries, [residentTransient]);
+    compare(result.prunedEntries, []);
+  }
+
   function test_retentionCapsPersistentHistory() {
     const entries = [entry(1), entry(2), entry(3), entry(4)];
     const result = StorePolicy.partitionForRetention(entries, [], 2);

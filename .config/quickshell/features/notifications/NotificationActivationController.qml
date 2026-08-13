@@ -9,13 +9,15 @@ Item {
   required property NotificationStore store
   property int activeUid: -1
   property int activeWindowId: 0
+  property bool activeForgetAfterActivation: false
   property int queuedUid: -1
   property int queuedWindowId: 0
+  property bool queuedForgetAfterActivation: false
   property string phase: ""
 
   signal focusSucceeded(int uid)
   signal primaryFallbackRequested(int uid)
-  signal requestFinished()
+  signal requestFinished(int uid, bool forgetAfterActivation)
 
   function currentEntryIsValid(): bool {
     const entry = store.entryForUid(activeUid);
@@ -37,25 +39,32 @@ Item {
     return false;
   }
 
-  function request(uid: int, windowId: int): void {
+  function request(uid: int, windowId: int, forgetAfterActivation: bool): void {
     if (uid < 0 || windowId <= 0)
       return;
     if (phase !== "" || lookupCommand.pending || focusCommand.pending) {
       queuedUid = uid;
       queuedWindowId = windowId;
+      queuedForgetAfterActivation = forgetAfterActivation;
       return;
     }
-    start(uid, windowId);
+    start(uid, windowId, forgetAfterActivation);
   }
 
-  function start(uid: int, windowId: int): void {
+  function start(uid: int, windowId: int, forgetAfterActivation: bool): void {
     const entry = store.entryForUid(uid);
     if (!entry || Number(entry.niriWindowId || 0) !== windowId)
       return;
     activeUid = uid;
     activeWindowId = windowId;
+    activeForgetAfterActivation = forgetAfterActivation;
     phase = "lookup";
     lookupCommand.execute(["niri", "msg", "-j", "windows"]);
+  }
+
+  function preserveActiveEntry(uid: int): void {
+    if (activeUid === uid)
+      activeForgetAfterActivation = false;
   }
 
   function fallbackIfValid(): void {
@@ -64,17 +73,22 @@ Item {
   }
 
   function finish(): void {
+    const finishedUid = activeUid;
+    const forgetAfterActivation = activeForgetAfterActivation && currentEntryIsValid();
     activeUid = -1;
     activeWindowId = 0;
+    activeForgetAfterActivation = false;
     phase = "";
-    requestFinished();
+    requestFinished(finishedUid, forgetAfterActivation);
     if (queuedUid < 0 || queuedWindowId <= 0)
       return;
     const uid = queuedUid;
     const windowId = queuedWindowId;
+    const queuedForget = queuedForgetAfterActivation;
     queuedUid = -1;
     queuedWindowId = 0;
-    start(uid, windowId);
+    queuedForgetAfterActivation = false;
+    start(uid, windowId, queuedForget);
   }
 
   CoreProcesses.TrackedCommand {

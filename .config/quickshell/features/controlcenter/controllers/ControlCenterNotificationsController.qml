@@ -21,6 +21,8 @@ Item {
   readonly property var expandedGroups: historyState.expandedGroups
   property var expandedActions: ({})
 
+  signal defaultActionRequested(int uid)
+
   function appLabel(entry: var): string { return center.appLabel(entry); }
   function summaryLabel(entry: var): string { return center.summaryLabel(entry); }
   function bodyLabel(entry: var): string { return center.bodyLabel(entry); }
@@ -91,7 +93,7 @@ Item {
   }
 
   function markAllRead(): void { center.markAllRead(); }
-  function activateEntry(uid: int): void { center.activateEntry(uid); }
+  function activateEntry(uid: int): void { collapseAction(uid); defaultActionRequested(uid); }
   function invokeAction(uid: int, actionIndex: int): void { collapseAction(uid); center.invokeAction(uid, actionIndex); }
   function forgetEntry(uid: int): void { collapseAction(uid); center.forgetEntry(uid); }
   function clearEntries(): void { center.clearEntries(); }

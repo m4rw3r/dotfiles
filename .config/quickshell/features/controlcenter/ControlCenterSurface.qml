@@ -26,6 +26,7 @@ PanelWindow {
 
   signal dismissRequested()
   signal sessionActionRequested(string action)
+  signal notificationDefaultActionRequested(int uid)
 
   visible: presentation.presentationVisible
   anchors { left: true; right: true; top: true; bottom: true }
@@ -84,6 +85,7 @@ PanelWindow {
       onTrayToggleRequested: root.trayState.toggleFromControlCenter()
       onCloseRequested: root.dismissRequested()
       onSessionActionRequested: action => root.sessionActionRequested(action)
+      onNotificationDefaultActionRequested: uid => root.notificationDefaultActionRequested(uid)
     }
 
     Item {

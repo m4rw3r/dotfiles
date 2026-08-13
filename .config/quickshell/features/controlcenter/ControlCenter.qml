@@ -45,6 +45,7 @@ FocusScope {
   signal closeRequested()
   signal trayToggleRequested()
   signal sessionActionRequested(string action)
+  signal notificationDefaultActionRequested(int uid)
 
   implicitWidth: panel.implicitWidth
   implicitHeight: panel.implicitHeight
@@ -194,6 +195,7 @@ FocusScope {
     center: root.notificationCenter
     historyState: root.residentState.notificationHistory
     open: sections.currentSection === Controllers.ControlCenterSectionController.Section.Notifications
+    onDefaultActionRequested: uid => root.notificationDefaultActionRequested(uid)
   }
 
   ControlCenterPanel {

@@ -57,7 +57,7 @@ function partitionForRetention(entries, toastUids, maxHistoryEntries) {
         }
 
         const visibleToast = !!visible[String(entry.uid)];
-        const keepPersistent = !entry.transient && !visibleToast && persistentCount < persistentLimit;
+        const keepPersistent = (!entry.transient || entry.resident) && !visibleToast && persistentCount < persistentLimit;
         if (visibleToast || keepPersistent) {
             keptEntries.push(entry);
             if (keepPersistent)

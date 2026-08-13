@@ -13,7 +13,8 @@ TestCase {
             { tag: "zero-persistent-hides-toast", timeout: 0, critical: false, transient: false, toast: 16500, notification: 0 },
             { tag: "zero-transient-is-sticky", timeout: 0, critical: false, transient: true, toast: 0, notification: 0 },
             { tag: "zero-critical-is-sticky", timeout: 0, critical: true, transient: false, toast: 0, notification: 0 },
-            { tag: "default-normal", timeout: -1, critical: false, transient: false, toast: 16500, notification: 16500 },
+            { tag: "default-normal", timeout: -1, critical: false, transient: false, toast: 16500, notification: 0 },
+            { tag: "default-transient-expires", timeout: -1, critical: false, transient: true, toast: 16500, notification: 16500 },
             { tag: "default-critical-is-sticky", timeout: -1, critical: true, transient: false, toast: 0, notification: 0 }
         ];
     }
@@ -55,5 +56,13 @@ TestCase {
         compare(NotificationPolicy.primaryActionText(actions, 20), "Open");
         compare(NotificationPolicy.primaryActionIndex([]), -1);
         compare(NotificationPolicy.primaryActionText([], 20), "");
+    }
+
+    function test_actionInvocationRetention() {
+        verify(NotificationPolicy.actionInvocationShouldForget({ resident: false }, true));
+        verify(NotificationPolicy.actionInvocationShouldForget({}, true));
+        verify(!NotificationPolicy.actionInvocationShouldForget({ resident: true }, true));
+        verify(!NotificationPolicy.actionInvocationShouldForget({ resident: false }, false));
+        verify(!NotificationPolicy.actionInvocationShouldForget(null, true));
     }
 }

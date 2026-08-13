@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Io
 import qs.core.processes as CoreProcesses
 import qs.features.controlcenter as ControlCenterFeature
+import qs.features.notifications as NotificationsFeature
 import qs.features.volume as VolumeFeature
 import qs.features.windowosd as WindowOsdFeature
 
@@ -51,9 +52,14 @@ ShellRoot {
       properties: { subjectComponent: controlCenterPresentationSubject },
       testCount: 2
     },
+    {
+      source: Quickshell.shellPath("tests/integration/case_notification_activation_controller.qml"),
+      properties: { subjectComponent: notificationActivationControllerSubject },
+      testCount: 2
+    },
     { source: Quickshell.shellPath("tests/integration/case_theme_enums.qml"), properties: {}, testCount: 5 }
   ]
-  readonly property int expectedTestCount: 31
+  readonly property int expectedTestCount: 33
   property int completedCaseCount: 0
   property int observedPassCount: 0
   property int observedFailCount: 0
@@ -217,6 +223,16 @@ ShellRoot {
   Component {
     id: controlCenterPresentationSubject
     ControlCenterFeature.ControlCenterPresentation {}
+  }
+
+  Component {
+    id: notificationActivationControllerSubject
+
+    NotificationsFeature.NotificationActivationController {
+      store: NotificationsFeature.NotificationStore {
+        source: NotificationsFeature.NotificationLiveSource {}
+      }
+    }
   }
 
   Component.onCompleted: {

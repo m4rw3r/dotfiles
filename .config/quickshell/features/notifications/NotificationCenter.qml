@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell.Services.Notifications
+import "policies/NotificationPolicy.js" as NotificationPolicy
 import "policies/NotificationPresentationPolicy.js" as PresentationPolicy
 
 Item {
@@ -83,10 +84,28 @@ Item {
     if (!entry)
       return;
     if (entryHasFocusTarget(entry)) {
-      activation.request(uid, Number(entry.niriWindowId || 0));
+      activation.request(uid, Number(entry.niriWindowId || 0), false);
       return;
     }
     invokePrimaryAction(uid);
+  }
+
+  function activateAndForgetEntry(uid: int): void {
+    const entry = entryForUid(uid);
+    if (!entry)
+      return;
+    if (entryHasFocusTarget(entry)) {
+      activation.request(uid, Number(entry.niriWindowId || 0), true);
+      return;
+    }
+    invokePrimaryAction(uid);
+  }
+
+  function invokePrimaryFallback(uid: int): bool {
+    const entry = entryForUid(uid);
+    if (!entry || !entry.live || entry.primaryActionIndex < 0)
+      return false;
+    return invokeAction(uid, entry.primaryActionIndex);
   }
 
   function invokePrimaryAction(uid: int): void {
@@ -96,14 +115,18 @@ Item {
     invokeAction(uid, entry.primaryActionIndex);
   }
 
-  function invokeAction(uid: int, actionIndex: int): void {
+  function invokeAction(uid: int, actionIndex: int): bool {
     const entry = entryForUid(uid);
     if (!entry || !entry.live)
-      return;
+      return false;
     store.markRead(uid);
     store.dismissToast(uid, false);
-    liveSource.invokeAction(uid, actionIndex);
-    store.prune();
+    const invoked = liveSource.invokeAction(uid, actionIndex);
+    if (NotificationPolicy.actionInvocationShouldForget(entry, invoked))
+      store.forgetEntry(uid);
+    else
+      store.prune();
+    return invoked;
   }
 
   function closeLive(uid: int): void {
@@ -144,7 +167,14 @@ Item {
       store.markRead(uid);
       store.dismissToast(uid);
     }
-    onPrimaryFallbackRequested: uid => root.invokePrimaryAction(uid)
+    onPrimaryFallbackRequested: uid => {
+      if (root.invokePrimaryFallback(uid))
+        activation.preserveActiveEntry(uid);
+    }
+    onRequestFinished: (uid, forgetAfterActivation) => {
+      if (forgetAfterActivation)
+        root.forgetEntry(uid);
+    }
   }
 
   NotificationSoundController {

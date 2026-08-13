@@ -249,14 +249,15 @@ Components.ControlCenterPopover {
     readonly property bool unread: !!(entry && entry.unread)
     readonly property bool critical: !!(entry && entry.urgency === NotificationUrgency.Critical)
     readonly property var actions: popover.controller.actionDescriptors(entry)
-    readonly property var directActions: actions.slice(0, 2)
-    readonly property var overflowActions: actions.slice(2)
+    readonly property var secondaryActions: NotificationHistoryPolicy.secondaryActions(actions)
+    readonly property var directActions: secondaryActions.slice(0, 2)
+    readonly property var overflowActions: secondaryActions.slice(2)
     readonly property string appLabel: popover.controller.appLabel(entry)
     readonly property string summaryLabel: popover.controller.summaryLabel(entry)
     readonly property string bodyLabel: popover.controller.bodyLabel(entry)
     readonly property bool hasFocusTarget: popover.controller.entryHasFocusTarget(entry)
     readonly property bool hasBody: bodyLabel !== ""
-    readonly property bool hasPrimaryAction: actions.length > 0
+    readonly property bool hasPrimaryAction: NotificationHistoryPolicy.hasPrimaryAction(actions)
     readonly property bool rowClickable: hasFocusTarget || hasPrimaryAction
     property bool dividerVisible: false
     readonly property bool actionsExpanded: !!(entry && popover.controller.isActionExpanded(entry.uid))
@@ -399,7 +400,7 @@ Components.ControlCenterPopover {
       }
 
       Item {
-        visible: card.actions.length > 0
+        visible: card.secondaryActions.length > 0
         width: parent.width
         height: visible ? actionColumn.implicitHeight : 0
 

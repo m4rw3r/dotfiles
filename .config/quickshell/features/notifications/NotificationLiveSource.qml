@@ -50,6 +50,7 @@ Item {
       function onBodyChanged() { queueChange(); }
       function onUrgencyChanged() { queueChange(); }
       function onActionsChanged() { queueChange(); }
+      function onResidentChanged() { queueChange(); }
       function onTransientChanged() { queueChange(); }
       function onDesktopEntryChanged() { queueChange(); }
       function onImageChanged() { queueChange(); }
@@ -106,6 +107,7 @@ Item {
       uid,
       live: true,
       unread: previousSnapshot ? !!previousSnapshot.unread : !notification.lastGeneration,
+      resident: !!notification.resident,
       transient,
       urgency: notification.urgency,
       appName: bounded(notification.appName, maximumAppNameLength),

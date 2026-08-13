@@ -4,6 +4,26 @@ function branchKind(group) {
     return group && group.entryCount === 1 ? "single" : "group";
 }
 
+function hasPrimaryAction(actions) {
+    const source = Array.isArray(actions) ? actions : [];
+    for (let index = 0; index < source.length; index += 1) {
+        if (source[index] && source[index].primary)
+            return true;
+    }
+    return false;
+}
+
+function secondaryActions(actions) {
+    const source = Array.isArray(actions) ? actions : [];
+    const result = [];
+    for (let index = 0; index < source.length; index += 1) {
+        const action = source[index];
+        if (action && !action.primary)
+            result.push(action);
+    }
+    return result;
+}
+
 function groupPayloadsEqual(left, right) {
     if (left === right)
         return true;

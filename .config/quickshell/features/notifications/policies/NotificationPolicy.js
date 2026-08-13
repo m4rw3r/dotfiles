@@ -55,10 +55,6 @@ function primaryActionText(actions, maximumLabelLength) {
     return label === "" ? "Open" : label;
 }
 
-function actionInvocationShouldForget(entry, invoked) {
-    return !!invoked && !!entry && !entry.resident;
-}
-
 function deadlines(receivedAt, expireTimeout, critical, transient, defaultTimeoutMs, minimumToastMs, maximumToastMs) {
     const now = Math.max(0, Number(receivedAt) || 0);
     const timeout = Number(expireTimeout);

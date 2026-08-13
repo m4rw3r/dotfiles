@@ -274,7 +274,7 @@ Components.ControlCenterPopover {
       width: parent.width
       critical: card.critical
       clickable: card.rowClickable
-      onClicked: popover.controller.activateEntry(card.entry.uid)
+      onClicked: popover.controller.activateEntry(card.entry.uid, card.entry.generation)
 
       Row {
         width: parent.width
@@ -361,7 +361,7 @@ Components.ControlCenterPopover {
           ToolTip.delay: 500
           onClicked: {
             popover.controller.collapseAction(card.entry.uid);
-            popover.controller.forgetEntry(card.entry.uid);
+            popover.controller.forgetEntry(card.entry.uid, card.entry.generation);
           }
 
           HoverHandler {
@@ -423,7 +423,7 @@ Components.ControlCenterPopover {
               text: modelData.text
               onClicked: {
                 popover.controller.collapseAction(card.entry.uid);
-                popover.controller.invokeAction(card.entry.uid, modelData.index);
+                popover.controller.invokeAction(card.entry.uid, card.entry.generation, modelData.index);
               }
             }
           }
@@ -447,7 +447,7 @@ Components.ControlCenterPopover {
               text: modelData.text
               onClicked: {
                 popover.controller.collapseAction(card.entry.uid);
-                popover.controller.invokeAction(card.entry.uid, modelData.index);
+                popover.controller.invokeAction(card.entry.uid, card.entry.generation, modelData.index);
               }
             }
           }

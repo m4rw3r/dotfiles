@@ -100,4 +100,29 @@ TestCase {
     compare(superseded, []);
     verify(!command.pending);
   }
+
+  function test_guardRejectsBeforeProcessStart() {
+    const generation = command.executeGuarded(["/bin/sh", "-c", "printf should-not-run"], () => false);
+    verify(command.pending);
+    tryVerify(() => failed.length === 1, 3000);
+    compare(failed, [generation]);
+    compare(started, []);
+    compare(completionResults, []);
+    verify(!command.pending);
+  }
+
+  function test_throwingGuardFailsWithoutWedging() {
+    const generation = command.executeGuarded(["/bin/sh", "-c", "printf should-not-run"], () => {
+      throw new Error("guard failure");
+    });
+    tryVerify(() => failed.length === 1, 3000);
+    compare(failed, [generation]);
+    compare(started, []);
+    verify(!command.pending);
+
+    const replacement = command.execute(["/bin/sh", "-c", "printf recovered"]);
+    tryVerify(() => completionResults.length === 1, 3000);
+    compare(completionResults[0].generation, replacement);
+    compare(completionResults[0].stdoutText, "recovered");
+  }
 }

@@ -37,9 +37,9 @@ FocusScope {
             if (!notificationCenter || !autoDismiss || !entry)
                 return;
             if (suspended)
-                notificationCenter.pauseToast(toastUid);
+                notificationCenter.pauseToast(toastUid, entry.generation);
             else
-                notificationCenter.resumeToast(toastUid);
+                notificationCenter.resumeToast(toastUid, entry.generation);
         }
 
         visible: !!entry
@@ -64,7 +64,7 @@ FocusScope {
             enabled: card.actionable
             onClicked: {
                 if (card.notificationCenter)
-                    card.notificationCenter.activateEntry(card.toastUid);
+                    card.notificationCenter.activateEntry(card.toastUid, card.entry.generation);
             }
         }
 
@@ -175,7 +175,7 @@ FocusScope {
                     iconName: "x"
                     onClicked: {
                         if (card.notificationCenter)
-                            card.notificationCenter.closeLive(card.toastUid);
+                            card.notificationCenter.closeLive(card.toastUid, card.entry.generation);
                     }
                 }
             }
@@ -188,6 +188,7 @@ FocusScope {
         }
 
         Component.onCompleted: Qt.callLater(card.syncSuspension)
+        onEntryChanged: Qt.callLater(card.syncSuspension)
         onSuspendedChanged: Qt.callLater(card.syncSuspension)
     }
 

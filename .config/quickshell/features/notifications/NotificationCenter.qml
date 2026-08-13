@@ -2,16 +2,15 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell.Services.Notifications
-import "policies/NotificationPolicy.js" as NotificationPolicy
 import "policies/NotificationPresentationPolicy.js" as PresentationPolicy
 
 Item {
   id: root
 
-  readonly property var entries: store.entries
+  readonly property var entries: repository.entries
   readonly property var groupedEntries: PresentationPolicy.buildGroups(entries, NotificationUrgency.Critical)
-  readonly property var toastUids: store.toastUids
-  readonly property int revision: store.revision
+  readonly property var toastUids: repository.toastUids
+  readonly property int revision: repository.revision
   readonly property int unreadCount: PresentationPolicy.countUnread(entries)
   readonly property int criticalUnreadCount: PresentationPolicy.countCriticalUnread(entries, NotificationUrgency.Critical)
   readonly property bool hasUnread: unreadCount > 0
@@ -22,7 +21,7 @@ Item {
   readonly property int trackedCount: entries.length
 
   function entryForUid(uid: int): var {
-    return store.entryForUid(uid);
+    return repository.entryForUid(uid);
   }
 
   function appLabel(entry: var): string {
@@ -56,7 +55,7 @@ Item {
   }
 
   function toastRemainingMs(entry: var): real {
-    return store.toastRemainingMs(entry);
+    return repository.toastRemainingMs(entry);
   }
 
   function entryHasFocusTarget(entry: var): bool {
@@ -64,116 +63,102 @@ Item {
   }
 
   function markAllRead(): void {
-    store.markAllRead();
+    repository.markAllRead();
   }
 
-  function dismissToast(uid: int): void {
-    store.dismissToast(uid);
+  function dismissToast(uid: int, generation: int): void {
+    repository.dismissToast(uid, generation);
   }
 
-  function pauseToast(uid: int): void {
-    store.pauseToast(uid);
+  function pauseToast(uid: int, generation: int): void {
+    repository.pauseToast(uid, generation);
   }
 
-  function resumeToast(uid: int): void {
-    store.resumeToast(uid);
+  function resumeToast(uid: int, generation: int): void {
+    repository.resumeToast(uid, generation);
   }
 
-  function activateEntry(uid: int): void {
+  function activateEntry(uid: int, generation: int): void {
     const entry = entryForUid(uid);
-    if (!entry)
+    if (!entry || entry.generation !== generation)
       return;
     if (entryHasFocusTarget(entry)) {
-      activation.request(uid, Number(entry.niriWindowId || 0), false);
+      activation.request(uid, generation, entry.niriWindowId, false);
       return;
     }
-    invokePrimaryAction(uid);
+    invokePrimaryAction(uid, generation);
   }
 
-  function activateAndForgetEntry(uid: int): void {
+  function activateAndForgetEntry(uid: int, generation: int): void {
     const entry = entryForUid(uid);
-    if (!entry)
+    if (!entry || entry.generation !== generation)
       return;
     if (entryHasFocusTarget(entry)) {
-      activation.request(uid, Number(entry.niriWindowId || 0), true);
+      activation.request(uid, generation, entry.niriWindowId, true);
       return;
     }
-    invokePrimaryAction(uid);
+    invokePrimaryAction(uid, generation);
   }
 
-  function invokePrimaryFallback(uid: int): bool {
+  function invokePrimaryFallback(uid: int, generation: int): bool {
     const entry = entryForUid(uid);
-    if (!entry || !entry.live || entry.primaryActionIndex < 0)
+    const action = PresentationPolicy.primaryAction(entry);
+    if (!entry || !entry.live || entry.generation !== generation || !action)
       return false;
-    return invokeAction(uid, entry.primaryActionIndex);
+    return invokeAction(uid, generation, action.index);
   }
 
-  function invokePrimaryAction(uid: int): void {
+  function invokePrimaryAction(uid: int, generation: int): void {
     const entry = entryForUid(uid);
-    if (!entry || !entry.live || entry.primaryActionIndex < 0)
+    const action = PresentationPolicy.primaryAction(entry);
+    if (!entry || !entry.live || entry.generation !== generation || !action)
       return;
-    invokeAction(uid, entry.primaryActionIndex);
+    invokeAction(uid, generation, action.index);
   }
 
-  function invokeAction(uid: int, actionIndex: int): bool {
-    const entry = entryForUid(uid);
-    if (!entry || !entry.live)
-      return false;
-    store.markRead(uid);
-    store.dismissToast(uid, false);
-    const invoked = liveSource.invokeAction(uid, actionIndex);
-    if (NotificationPolicy.actionInvocationShouldForget(entry, invoked))
-      store.forgetEntry(uid);
-    else
-      store.prune();
-    return invoked;
+  function invokeAction(uid: int, generation: int, actionIndex: int): bool {
+    return repository.invokeAction(uid, generation, actionIndex);
   }
 
-  function closeLive(uid: int): void {
-    store.closeLive(uid);
+  function closeLive(uid: int, generation: int): void {
+    repository.closeLive(uid, generation);
   }
 
-  function forgetEntry(uid: int): void {
-    store.forgetEntry(uid);
+  function forgetEntry(uid: int, generation: int): void {
+    repository.forgetEntry(uid, generation);
   }
 
   function forgetGroup(groupKey: string): void {
-    store.forgetGroup(groupKey);
+    repository.forgetGroup(groupKey);
   }
 
   function clearEntries(): void {
-    store.clearEntries();
+    repository.clearEntries();
   }
 
-  NotificationLiveSource {
-    id: liveSource
-    maxActions: store.maxActions
-  }
-
-  NotificationStore {
-    id: store
-    source: liveSource
+  NotificationRepository {
+    id: repository
     onSoundRequested: sound.play()
   }
 
   NotificationDeadlineController {
-    store: store
+    repository: repository
   }
 
   NotificationActivationController {
     id: activation
-    store: store
-    onFocusSucceeded: uid => {
-      store.markRead(uid);
-      store.dismissToast(uid);
+    repository: repository
+    onFocusSucceeded: (uid, generation) => {
+      repository.markReadIfCurrent(uid, generation);
+      repository.dismissToast(uid, generation);
     }
-    onPrimaryFallbackRequested: uid => {
-      if (root.invokePrimaryFallback(uid))
-        activation.preserveActiveEntry(uid);
+    onPrimaryFallbackRequested: (uid, generation) => {
+      if (root.invokePrimaryFallback(uid, generation))
+        activation.preserveActiveEntry(uid, generation);
     }
-    onRequestFinished: (uid, forgetAfterActivation) => {
+    onRequestFinished: (uid, generation, forgetAfterActivation) => {
       if (forgetAfterActivation)
-        root.forgetEntry(uid);
+        root.forgetEntry(uid, generation);
     }
   }
 

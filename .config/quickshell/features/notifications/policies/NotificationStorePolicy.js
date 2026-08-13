@@ -29,8 +29,6 @@ function closeEntry(entry) {
     return Object.assign({}, entry, {
         live: false,
         actions: [],
-        primaryActionIndex: -1,
-        primaryActionLabel: "",
         toastExpiresAt: 0,
         notificationExpiresAt: 0,
         toastPausedRemainingMs: 0

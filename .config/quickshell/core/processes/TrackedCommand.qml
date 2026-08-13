@@ -19,6 +19,10 @@ Scope {
     return process.exec(command);
   }
 
+  function executeGuarded(command: var, guard: var): int {
+    return process.execGuarded(command, guard);
+  }
+
   StdioCollector {
     id: stdoutCollector
     waitForEnd: true

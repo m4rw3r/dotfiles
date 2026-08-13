@@ -6,7 +6,7 @@ import "policies/NotificationDeadlinePolicy.js" as DeadlinePolicy
 Item {
   id: root
 
-  required property NotificationStore store
+  required property NotificationRepository repository
   readonly property bool scheduled: deadlineTimer.running
   property bool processing: false
 
@@ -14,7 +14,7 @@ Item {
     if (processing)
       return;
     const now = Date.now();
-    const deadline = DeadlinePolicy.nextDeadline(store.entries, store.toastUids, now);
+    const deadline = DeadlinePolicy.nextDeadline(repository.allEntries, repository.toastUids, now);
     if (deadline <= 0) {
       deadlineTimer.stop();
       return;
@@ -25,19 +25,26 @@ Item {
 
   function processDue(): void {
     processing = true;
-    const due = DeadlinePolicy.dueDeadlines(store.entries, store.toastUids, Date.now());
-    for (let index = 0; index < due.toastUids.length; index += 1)
-      store.dismissToast(due.toastUids[index]);
-    for (let index = 0; index < due.notificationUids.length; index += 1)
-      store.expireNotification(due.notificationUids[index]);
-    processing = false;
-    reschedule();
+    try {
+      const due = DeadlinePolicy.dueDeadlines(repository.allEntries, repository.toastUids, Date.now());
+      for (let index = 0; index < due.toastDeadlines.length; index += 1) {
+        const deadline = due.toastDeadlines[index];
+        repository.dismissToastIfCurrent(deadline.uid, deadline.generation, deadline.deadline);
+      }
+      for (let index = 0; index < due.notificationDeadlines.length; index += 1) {
+        const deadline = due.notificationDeadlines[index];
+        repository.expireNotificationIfCurrent(deadline.uid, deadline.generation, deadline.deadline);
+      }
+    } finally {
+      processing = false;
+      reschedule();
+    }
   }
 
   Component.onCompleted: reschedule()
 
   Connections {
-    target: root.store
+    target: root.repository
     function onRevisionChanged() { root.reschedule(); }
   }
 

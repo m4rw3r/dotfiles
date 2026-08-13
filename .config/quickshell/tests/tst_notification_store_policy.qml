@@ -12,8 +12,6 @@ TestCase {
       live: true,
       transient: false,
       actions: [],
-      primaryActionIndex: -1,
-      primaryActionLabel: "",
       toastExpiresAt: 0,
       notificationExpiresAt: 0,
       toastPausedRemainingMs: 0
@@ -119,8 +117,6 @@ TestCase {
   function test_closedEntriesLoseActions() {
     const source = entry(7, {
       actions: NotificationPolicy.actionDescriptors([{ identifier: "default", text: "Open" }], 12, 20),
-      primaryActionIndex: 0,
-      primaryActionLabel: "Open",
       toastExpiresAt: 12000,
       notificationExpiresAt: 14000,
       toastPausedRemainingMs: 500
@@ -129,8 +125,6 @@ TestCase {
     verify(closed !== source);
     verify(!closed.live);
     compare(closed.actions, []);
-    compare(closed.primaryActionIndex, -1);
-    compare(closed.primaryActionLabel, "");
     compare(closed.toastExpiresAt, 0);
     compare(closed.notificationExpiresAt, 0);
     compare(closed.toastPausedRemainingMs, 0);

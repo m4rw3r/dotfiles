@@ -55,15 +55,15 @@ function dueDeadlines(entries, toastUids, now) {
                 && Number(entry.toastPausedRemainingMs || 0) <= 0
                 && toastDeadline > 0
                 && toastDeadline <= currentTime)
-            toastDue.push(entry.uid);
+            toastDue.push({ uid: entry.uid, generation: entry.generation, deadline: toastDeadline });
 
         const notificationDeadline = Number(entry["notificationExpiresAt"] || 0);
         if (notificationDeadline > 0 && notificationDeadline <= currentTime)
-            notificationDue.push(entry.uid);
+            notificationDue.push({ uid: entry.uid, generation: entry.generation, deadline: notificationDeadline });
     }
 
     return {
-        toastUids: toastDue,
-        notificationUids: notificationDue
+        toastDeadlines: toastDue,
+        notificationDeadlines: notificationDue
     };
 }

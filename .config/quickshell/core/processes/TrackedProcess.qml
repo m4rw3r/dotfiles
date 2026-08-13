@@ -26,10 +26,15 @@ Scope {
   property bool intentMutationActive: false
 
   function exec(command) {
+    return execGuarded(command, null);
+  }
+
+  function execGuarded(command, guard) {
     const generation = ++nextGeneration;
     const intent = {
       generation,
-      command: Array.isArray(command) ? command.slice() : command
+      command: Array.isArray(command) ? command.slice() : command,
+      guard: typeof guard === "function" ? guard : null
     };
     const supersededQueuedIntent = queuedIntent;
 
@@ -72,6 +77,18 @@ Scope {
     activeSuperseded = false;
 
     const command = activeIntent.command;
+    if (activeIntent.guard !== null) {
+      try {
+        if (!activeIntent.guard()) {
+          completeActive(-1, null, true);
+          return;
+        }
+      } catch (error) {
+        console.warn(`TrackedProcess guard failed: ${error}`);
+        completeActive(-1, null, true);
+        return;
+      }
+    }
     if (!Array.isArray(command) || command.length === 0 || typeof command[0] !== "string" || command[0] === "") {
       completeActive(-1, null, true);
       return;

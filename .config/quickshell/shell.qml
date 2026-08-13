@@ -58,9 +58,9 @@ ShellRoot {
     Qt.callLater(function () { sessionActions.run(action); });
   }
 
-  function runControlCenterNotificationDefaultAction(uid: int): void {
+  function runControlCenterNotificationDefaultAction(uid: int, generation: int): void {
     closeControlCenter();
-    Qt.callLater(function () { notifications.activateAndForgetEntry(uid); });
+    Qt.callLater(function () { notifications.activateAndForgetEntry(uid, generation); });
   }
 
   function beginLauncherOverlay(): void {
@@ -183,7 +183,7 @@ ShellRoot {
       residentState: controlCenterState
       onCloseRequested: root.closeControlCenter()
       onSessionActionRequested: action => root.runControlCenterSessionAction(action)
-      onNotificationDefaultActionRequested: uid => root.runControlCenterNotificationDefaultAction(uid)
+      onNotificationDefaultActionRequested: (uid, generation) => root.runControlCenterNotificationDefaultAction(uid, generation)
       onReleaseRequested: root.controlCenterKeepAlive = false
     }
   }

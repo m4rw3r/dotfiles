@@ -19,7 +19,7 @@ Quickshell desktop shell with launcher, control-center, notification, tray, volu
 
 - `features/controlcenter/` — transient facade, domain controllers/services, panel, popovers, and two control-center surfaces
 - `features/launcher/` — resident search/paging/output state and demand-loaded launcher presentation
-- `features/notifications/` — live source, immutable snapshots, deadlines, activation/sound, history, and toast surface
+- `features/notifications/` — unified native lifecycle repository, immutable records, deadlines, activation/sound, history, and toast surface
 - `features/tray/` — resident item registry/state plus standalone and companion presentations
 - `features/session/` — canonical session actions and banner surface
 - `features/volume/` — resident PipeWire controller, animated content, and volume surface
@@ -117,13 +117,13 @@ Closed idle output is `false` and `0`.
 
 ## Notification behavior
 
-- Plain immutable snapshots are separate from UID-indexed live notification objects.
+- One repository privately owns UID-indexed live notification objects and publishes plain immutable records.
 - History and live objects are independently capped at 80; toasts at three; actions at twelve.
 - One resident deadline controller schedules toast and protocol expiration.
 - Positive protocol timeouts are honored; toast display is clamped to 3.5–12 seconds.
 - Persistent zero-timeout notifications leave the toast after 6.5 seconds and remain in history.
 - Transient and critical zero-timeout toasts remain until dismissed or displaced.
-- Replacement generations do not replay sound or change read state.
+- Replacement generations invalidate stale actions immediately without replaying sound or changing read state.
 - Activation validates Niri window IDs before focus and falls back to the primary action.
 
 ## Window-focus OSD behavior
@@ -146,4 +146,4 @@ Run the complete lint and test suite with:
 ./scripts/check
 ```
 
-Stock Qt tools are invoked through `scripts/with-qml-modules`, which generates temporary out-of-tree manifests and leaves the source tree manifest-free. The fast `qmltestrunner` suite covers plugin-independent policy code without skips; `scripts/check-integration` runs 33 plugin-dependent scenarios inside Quickshell, and `scripts/check` requires both passes.
+Stock Qt tools are invoked through `scripts/with-qml-modules`, which generates temporary out-of-tree manifests and leaves the source tree manifest-free. The fast `qmltestrunner` suite covers plugin-independent policy code without skips; `scripts/check-integration` runs 45 plugin-dependent scenarios inside Quickshell, and `scripts/check` requires both passes.

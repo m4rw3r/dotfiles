@@ -4,7 +4,7 @@ Status: Proposed
 
 ## Summary
 
-Quickshell should accept notifications independently from deciding whether they may interrupt the user. Every notification continues through the live-source and bounded-store lifecycle, but a resident interruption controller decides whether a new event may create a toast, update an existing same-source toast, or play a sound.
+Quickshell should accept notifications independently from deciding whether they may interrupt the user. Every notification continues through the bounded repository lifecycle, but a resident interruption controller decides whether a new event may create a toast, update an existing same-source toast, or play a sound.
 
 The default policy is deliberately conservative:
 
@@ -23,10 +23,10 @@ This design throttles interruption, not protocol receipt. It introduces no addit
 
 The current pipeline has sound and stack-size controls but no interruption admission policy:
 
-1. `NotificationLiveSource` accepts and snapshots every notification.
-2. `NotificationStore.accept()` prepends the snapshot to history.
-3. Every non-reload notification is passed to `queueToast()`.
-4. `queueToast()` keeps at most three toast UIDs and requests a sound.
+1. `NotificationRepository` accepts every notification and publishes an immutable record.
+2. Repository admission prepends eligible records to history.
+3. Every non-reload notification is considered for toast admission.
+4. Current admission keeps at most three toast UIDs and requests a sound.
 
 The three-toast bound controls memory and geometry, but not distraction. A burst continuously replaces cards and restarts the sound child. Low urgency, focused-source context, `suppress-sound`, application frequency, and global frequency do not influence presentation.
 
@@ -70,7 +70,7 @@ The current server also advertises freedesktop persistence while retaining only 
 
 The local inbox is bounded, best-effort history. It is not freedesktop persistence. `NotificationServer.persistenceSupported` must be set to `false` unless Quickshell later gains durable retention that keeps every notification until acknowledgement or sender removal. The local inbox may still retain up to 80 recent non-transient entries when this advertised capability is false.
 
-The store must distinguish protocol-live snapshots from local-inbox snapshots:
+The repository must distinguish protocol-live records from local-inbox records:
 
 - `allEntries` contains bounded live snapshots plus closed non-transient history needed by actions, deadlines, toast lookup, and protocol replacement.
 - `historyEntries` contains only non-transient records and drives `NotificationCenter.entries`, grouping, unread count, and the control center.
@@ -116,7 +116,7 @@ The 80-entry local inbox can still discard an unread record during a sufficientl
 - Any sound uses one global last-sound timestamp: normal requires five elapsed seconds and critical requires two.
 - Critical visual admission bypasses the normal per-source and global card limits.
 
-These values are policy properties, not literals distributed through the store or UI. They are initial defaults to be tuned from actual use without changing pipeline structure.
+These values are policy properties, not literals distributed through the repository or UI. They are initial defaults to be tuned from actual use without changing pipeline structure.
 
 ### Same-Source Bursts
 
@@ -126,7 +126,7 @@ Replacement admission has a two-second minimum interval measured from initial ca
 
 Only noncritical cards coalesce. A critical event always receives a separate card slot and may displace the oldest noncritical card when the three-card stack is full. A normal event never replaces or displaces a visible critical card merely because the presentation keys match. When all slots are critical, a newer critical event displaces the oldest card from presentation only; the displaced non-transient notification remains in the inbox.
 
-Protocol replacement is different from presentation replacement. A freedesktop `replaces_id` update changes one tracked notification atomically and follows the existing `synchronize()` path. Interruption policy governs whether a hidden update may acquire a card, but never prevents an already visible notification from updating in place:
+Protocol replacement is different from presentation replacement. A freedesktop `replaces_id` update changes one tracked notification atomically and follows the repository's deferred replacement-publication path. Interruption policy governs whether a hidden update may acquire a card, but never prevents an already visible notification from updating in place:
 
 - An update always replaces the protocol-live snapshot. Inbox membership follows an explicit transition:
 - Non-transient to non-transient updates content in place only if the UID is already a member, preserving its position; a UID evicted by the inbox cap never re-enters through replacement.
@@ -208,9 +208,8 @@ The resulting flow is:
 
 ```text
 NotificationServer
-  -> NotificationLiveSource
-       snapshot + live-object ownership
-  -> NotificationStore.accept() / synchronize()
+  -> NotificationRepository
+       native lifecycle + immutable records + generation-safe commands
        prepare immutable candidate
        -> NotificationInterruptionController.decide()
             NotificationInterruptionPolicy.js
@@ -232,7 +231,7 @@ This is a pure policy module. It receives only plain values and returns a plain 
 - Stable reason codes.
 - Timestamp-window helpers.
 
-It does not import Quickshell services, call `Date.now()`, mutate rate state, inspect store objects, or start timers.
+It does not import Quickshell services, call `Date.now()`, mutate rate state, inspect repository objects, or start timers.
 
 ### `NotificationInterruptionController.qml`
 
@@ -272,7 +271,7 @@ The operation record is:
 }
 ```
 
-`previousEntry` and `previousPresentationKey` are required for `update` and absent for `new`. `visibleToasts` is a plain bounded array of `{ uid, presentationKey, effectiveCritical, admittedAt }` records derived from the store's at-most-three toast slots. Passing the complete bounded set removes ambiguous singular state during key migration and collisions.
+`previousEntry` and `previousPresentationKey` are required for `update` and absent for `new`. `visibleToasts` is a plain bounded array of `{ uid, presentationKey, effectiveCritical, admittedAt }` records derived from the repository's at-most-three toast slots. Passing the complete bounded set removes ambiguous singular state during key migration and collisions.
 
 The return record is:
 
@@ -289,9 +288,9 @@ The return record is:
 
 The controller updates its budgets atomically before returning an admitted decision. Notification callbacks execute serially on the QML event loop, so no lock or asynchronous reservation is required.
 
-### `NotificationLiveSource.qml`
+### `NotificationRepository.qml`
 
-Snapshots gain one plain boolean field, and Niri IDs are snapshotted only after safe normalization:
+Records gain one plain boolean field, and Niri IDs are recorded only after safe normalization:
 
 ```qml
 suppressSound: booleanHint(notification.hints, "suppress-sound")
@@ -300,11 +299,9 @@ niriWindowId: positiveSafeIntegerString(notification.hints["x-niri-window-id"])
 
 The watcher schedules synchronization when hints change, as it already does. The field contains no QObject reference and preserves the immutable-snapshot boundary.
 
-### `NotificationStore.qml`
+The repository remains the only owner of toast presentation state. Internally it replaces the UID-only list with at most three immutable slot records shaped as `{ uid, presentationKey, effectiveCritical, admittedAt }`; the existing public `toastUids` remains a derived UID array for the deadline controller and toast stack. A visible protocol update intentionally refreshes slot criticality from the replacement content. Unrelated runtime rule changes do not retroactively reclassify existing cards.
 
-The store remains the only owner of toast presentation state. Internally it replaces the UID-only list with at most three immutable slot records shaped as `{ uid, presentationKey, effectiveCritical, admittedAt }`; the existing public `toastUids` remains a derived UID array for the deadline controller and toast stack. A visible protocol update intentionally refreshes slot criticality from the replacement content. Unrelated runtime rule changes do not retroactively reclassify existing cards.
-
-The store gains a required interruption controller and separates the current combined operation into these concerns:
+The repository gains a required interruption controller and separates the current combined operation into these concerns:
 
 - `enqueueToast(uid)` inserts a new card and enforces `maxToasts`.
 - `replaceToast(oldUid, newUid)` preserves the existing card position while changing its UID.
@@ -314,15 +311,15 @@ The store gains a required interruption controller and separates the current com
 
 `accept()` prepares the immutable candidate, consults interruption policy, then publishes protocol-live and eligible inbox state before applying card and sound effects in the same event-loop turn. This ensures a denied visual event remains visible in the local inbox when eligible and contributes to unread counts without exposing an intermediate toast whose decision is not known.
 
-`synchronize()` follows the protocol-replacement and inbox-membership tables above. Visible updates always publish atomically in place. Hidden updates consult interruption policy only for false-to-true effective-critical escalation.
+Deferred replacement publication follows the protocol-replacement and inbox-membership tables above. Visible updates always publish atomically in place. Hidden updates consult interruption policy only for false-to-true effective-critical escalation.
 
-After applying the decision, the store runs its live and local-inbox limits. Card displacement never by itself expires a transient protocol notification. A transient snapshot remains in bounded `allEntries` until sender closure, its own deadline, explicit user dismissal, or live-limit eviction.
+After applying the decision, the repository runs its live and local-inbox limits. Card displacement never by itself expires a transient protocol notification. A transient record remains in bounded `allEntries` until sender closure, its own deadline, explicit user dismissal, or live-limit eviction.
 
-`queueToast()` must no longer request sound unconditionally.
+Toast admission must no longer request sound unconditionally.
 
-`NotificationDeadlineController` schedules over `store.allEntries`, not the history-only `entries` view, so invisible transient notifications still reach their positive or default protocol deadlines.
+`NotificationDeadlineController` schedules over `repository.allEntries`, not the history-only `entries` view, so invisible transient notifications still reach their positive or default protocol deadlines.
 
-Every publication affecting `allEntries`, inbox entries, or toast slots increments the store's general `revision`. `NotificationDeadlineController` reschedules from that revision even when a hidden transient update changes no inbox or toast state. Presentation consumers may receive broader revision signals, but existing keyed reconciliation makes equivalent inbox payloads no-ops.
+Every publication affecting `allEntries`, inbox entries, or toast slots increments the repository's general `revision`. `NotificationDeadlineController` reschedules from that revision even when a hidden transient update changes no inbox or toast state. Presentation consumers may receive broader revision signals, but existing keyed reconciliation makes equivalent inbox payloads no-ops.
 
 ### `NotificationCenter.qml`
 
@@ -338,7 +335,7 @@ function setDoNotDisturb(enabled: bool): void
 function toggleDoNotDisturb(): bool
 ```
 
-The center additionally exposes `markRead(uid)` for viewport acknowledgement. Existing action and presentation APIs otherwise remain unchanged. Activation and Niri-focus IDs change from QML `int` to normalized decimal `string` throughout `NotificationCenter` and `NotificationActivationController`; command arguments use the string directly, avoiding signed-32-bit truncation.
+The center additionally exposes `markRead(uid, generation)` for viewport acknowledgement. Existing action and presentation APIs otherwise remain unchanged. Activation and Niri-focus IDs change from QML `int` to normalized decimal `string` throughout `NotificationCenter` and `NotificationActivationController`; command arguments use the string directly, avoiding signed-32-bit truncation.
 
 ### `shell.qml`
 
@@ -402,9 +399,9 @@ Cards admitted before a blocker activates retain the current suspension behavior
 
 This distinction avoids changing an already observed card's lifecycle while preventing a hidden backlog from appearing when the launcher or control center closes.
 
-Opening history continues to pause or hide the toast surface according to existing shell behavior. The current broad 350-millisecond `markAllRead()` behavior is not an adequate acknowledgement model for a suppressed-notification digest because it marks collapsed and offscreen records read. Before relying on unread state for throttling UX, replace it with viewport-based acknowledgement through `NotificationCenter.markRead(uid)`.
+Opening history continues to pause or hide the toast surface according to existing shell behavior. The current broad 350-millisecond `markAllRead()` behavior is not an adequate acknowledgement model for a suppressed-notification digest because it marks collapsed and offscreen records read. Before relying on unread state for throttling UX, replace it with viewport-based acknowledgement through `NotificationCenter.markRead(uid, generation)`.
 
-Each visible notification-card delegate owns one nonrepeating 350-millisecond timer. It runs only while the popover is visible, the delegate is loaded, no ancestor group is collapsed, and its viewport intersection height is at least `min(card.height, viewport.height) - 1`. This admits a card taller than the viewport once it fills the viewport while still rejecting a clipped edge sliver. Losing any condition stops and resets the timer. On trigger it calls `markRead(uid)`; immutable store update makes later calls idempotent. Delegate destruction, model movement, branch replacement, group collapse, and popover close therefore cannot acknowledge an offscreen record. The existing `markAllRead()` method remains available only for the explicit user action, not automatic popover opening. Interruption suppression itself never marks an entry read.
+Each visible notification-card delegate owns one nonrepeating 350-millisecond timer. It runs only while the popover is visible, the delegate is loaded, no ancestor group is collapsed, and its viewport intersection height is at least `min(card.height, viewport.height) - 1`. This admits a card taller than the viewport once it fills the viewport while still rejecting a clipped edge sliver. Losing any condition stops and resets the timer. On trigger it calls `markRead(uid, generation)`; the immutable repository update makes later calls idempotent without acknowledging replacement content. Delegate destruction, model movement, branch replacement, group collapse, and popover close therefore cannot acknowledge an offscreen record. The existing `markAllRead()` method remains available only for the explicit user action, not automatic popover opening. Interruption suppression itself never marks an entry read.
 
 ## Control-Center UX
 
@@ -500,9 +497,9 @@ Add a plugin-independent controller test covering:
 - Persistent state adapter behavior without persisting ephemeral budgets.
 - No timer or deferred admission after suppression.
 
-### Store Tests
+### Repository Tests
 
-Extend store policy or integration coverage to prove:
+Extend repository policy or integration coverage to prove:
 
 - Every non-transient accepted entry enters the bounded local inbox even when toast is suppressed.
 - More than 80 suppressed unread records exercise and document the existing best-effort eviction boundary without advertising freedesktop persistence.
@@ -513,7 +510,7 @@ Extend store policy or integration coverage to prove:
 - Replacement updates consume only their defined presentation/escalation budgets; reload generations consume none.
 - Inbox-evicted UIDs never re-enter or reorder history through protocol replacement.
 - Deadline scheduling includes invisible transients from `allEntries`.
-- Hidden transient-only changes advance the store revision and reschedule deadlines.
+- Hidden transient-only changes advance the repository revision and reschedule deadlines.
 - Toast and history caps remain unchanged.
 - Viewport-based acknowledgement does not mark collapsed or offscreen records read and can acknowledge a card taller than the viewport.
 - Normalized large Niri IDs remain exact through both focus suppression and activation commands.
@@ -580,8 +577,7 @@ Rejected because reload-carried notifications already have explicit replay suppr
 ## Sources
 
 - [`NotificationCenter.qml`](NotificationCenter.qml)
-- [`NotificationLiveSource.qml`](NotificationLiveSource.qml)
-- [`NotificationStore.qml`](NotificationStore.qml)
+- [`NotificationRepository.qml`](NotificationRepository.qml)
 - [`NotificationToastSurface.qml`](NotificationToastSurface.qml)
 - [`NotificationToastStack.qml`](NotificationToastStack.qml)
 - [`NotificationPresentationPolicy.js`](policies/NotificationPresentationPolicy.js)

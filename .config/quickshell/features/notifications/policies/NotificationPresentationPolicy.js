@@ -156,9 +156,19 @@ function actionDescriptors(entry) {
 }
 
 function primaryActionLabel(entry) {
-    return entry && entry.live ? String(entry.primaryActionLabel || "") : "";
+    const action = primaryAction(entry);
+    return action ? String(action.text || "") : "";
+}
+
+function primaryAction(entry) {
+    const actions = actionDescriptors(entry);
+    for (let index = 0; index < actions.length; index += 1) {
+        if (actions[index] && actions[index].primary)
+            return actions[index];
+    }
+    return null;
 }
 
 function entryHasFocusTarget(entry) {
-    return !!entry && Number(entry.niriWindowId || 0) > 0;
+    return !!entry && typeof entry.niriWindowId === "string" && entry.niriWindowId !== "";
 }

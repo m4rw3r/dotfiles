@@ -29,7 +29,7 @@ Scope {
 
   signal closeRequested()
   signal sessionActionRequested(string action)
-  signal notificationDefaultActionRequested(int uid)
+  signal notificationDefaultActionRequested(int uid, int generation)
   signal releaseRequested()
 
   function dismissBackdrop(): void {
@@ -96,7 +96,7 @@ Scope {
     }
     onDismissRequested: root.dismissBackdrop()
     onSessionActionRequested: action => root.sessionActionRequested(action)
-    onNotificationDefaultActionRequested: uid => root.notificationDefaultActionRequested(uid)
+    onNotificationDefaultActionRequested: (uid, generation) => root.notificationDefaultActionRequested(uid, generation)
   }
 
   Connections {

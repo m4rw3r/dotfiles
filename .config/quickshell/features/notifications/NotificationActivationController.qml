@@ -6,31 +6,34 @@ import qs.core.processes as CoreProcesses
 Item {
   id: root
 
-  required property NotificationStore store
+  required property NotificationRepository repository
   property int activeUid: -1
-  property int activeWindowId: 0
+  property int activeGeneration: 0
+  property string activeWindowId: ""
   property bool activeForgetAfterActivation: false
   property int queuedUid: -1
-  property int queuedWindowId: 0
+  property int queuedGeneration: 0
+  property string queuedWindowId: ""
   property bool queuedForgetAfterActivation: false
   property string phase: ""
+  property int lookupExecutionGeneration: 0
+  property int focusExecutionGeneration: 0
 
-  signal focusSucceeded(int uid)
-  signal primaryFallbackRequested(int uid)
-  signal requestFinished(int uid, bool forgetAfterActivation)
+  signal focusSucceeded(int uid, int generation)
+  signal primaryFallbackRequested(int uid, int generation)
+  signal requestFinished(int uid, int generation, bool forgetAfterActivation)
 
   function currentEntryIsValid(): bool {
-    const entry = store.entryForUid(activeUid);
-    return !!entry && entry.uid === activeUid && Number(entry.niriWindowId || 0) === activeWindowId;
+    return repository.matchesActivationTarget(activeUid, activeGeneration, activeWindowId);
   }
 
-  function windowListContainsId(text: string, windowId: int): bool {
-    if (windowId <= 0)
+  function windowListContainsId(text: string, windowId: string): bool {
+    if (windowId === "")
       return false;
     try {
       const windows = JSON.parse(String(text || "[]"));
       for (let index = 0; index < windows.length; index += 1) {
-        if (Number(windows[index] && windows[index].id) === windowId)
+        if (String(windows[index] && windows[index].id || "") === windowId)
           return true;
       }
     } catch (error) {
@@ -39,63 +42,71 @@ Item {
     return false;
   }
 
-  function request(uid: int, windowId: int, forgetAfterActivation: bool): void {
-    if (uid < 0 || windowId <= 0)
+  function request(uid: int, generation: int, windowId: string, forgetAfterActivation: bool): void {
+    if (uid < 0 || generation <= 0 || windowId === ""
+        || !repository.matchesActivationTarget(uid, generation, windowId))
       return;
     if (phase !== "" || lookupCommand.pending || focusCommand.pending) {
       queuedUid = uid;
+      queuedGeneration = generation;
       queuedWindowId = windowId;
       queuedForgetAfterActivation = forgetAfterActivation;
       return;
     }
-    start(uid, windowId, forgetAfterActivation);
+    start(uid, generation, windowId, forgetAfterActivation);
   }
 
-  function start(uid: int, windowId: int, forgetAfterActivation: bool): void {
-    const entry = store.entryForUid(uid);
-    if (!entry || Number(entry.niriWindowId || 0) !== windowId)
+  function start(uid: int, generation: int, windowId: string, forgetAfterActivation: bool): void {
+    if (!repository.matchesActivationTarget(uid, generation, windowId))
       return;
     activeUid = uid;
+    activeGeneration = generation;
     activeWindowId = windowId;
     activeForgetAfterActivation = forgetAfterActivation;
     phase = "lookup";
-    lookupCommand.execute(["niri", "msg", "-j", "windows"]);
+    lookupExecutionGeneration = lookupCommand.execute(["niri", "msg", "-j", "windows"]);
   }
 
-  function preserveActiveEntry(uid: int): void {
-    if (activeUid === uid)
+  function preserveActiveEntry(uid: int, generation: int): void {
+    if (activeUid === uid && activeGeneration === generation)
       activeForgetAfterActivation = false;
   }
 
   function fallbackIfValid(): void {
     if (currentEntryIsValid())
-      primaryFallbackRequested(activeUid);
+      primaryFallbackRequested(activeUid, activeGeneration);
   }
 
   function finish(): void {
     const finishedUid = activeUid;
+    const finishedGeneration = activeGeneration;
     const forgetAfterActivation = activeForgetAfterActivation && currentEntryIsValid();
     activeUid = -1;
-    activeWindowId = 0;
+    activeGeneration = 0;
+    activeWindowId = "";
     activeForgetAfterActivation = false;
     phase = "";
-    requestFinished(finishedUid, forgetAfterActivation);
-    if (queuedUid < 0 || queuedWindowId <= 0)
+    lookupExecutionGeneration = 0;
+    focusExecutionGeneration = 0;
+    requestFinished(finishedUid, finishedGeneration, forgetAfterActivation);
+    if (queuedUid < 0 || queuedGeneration <= 0 || queuedWindowId === "")
       return;
     const uid = queuedUid;
+    const generation = queuedGeneration;
     const windowId = queuedWindowId;
     const queuedForget = queuedForgetAfterActivation;
     queuedUid = -1;
-    queuedWindowId = 0;
+    queuedGeneration = 0;
+    queuedWindowId = "";
     queuedForgetAfterActivation = false;
-    start(uid, windowId, queuedForget);
+    start(uid, generation, windowId, queuedForget);
   }
 
   CoreProcesses.TrackedCommand {
     id: lookupCommand
 
     onCompleted: (generation, exitCode, exitStatus, stdoutText, stderrText) => {
-      if (root.phase !== "lookup")
+      if (root.phase !== "lookup" || generation !== root.lookupExecutionGeneration)
         return;
       if (!root.currentEntryIsValid()) {
         root.finish();
@@ -103,14 +114,16 @@ Item {
       }
       if (exitCode === 0 && root.windowListContainsId(stdoutText, root.activeWindowId)) {
         root.phase = "focus";
-        focusCommand.execute(["niri", "msg", "action", "focus-window", "--id", `${root.activeWindowId}`]);
+        root.focusExecutionGeneration = focusCommand.executeGuarded(
+          ["niri", "msg", "action", "focus-window", "--id", root.activeWindowId],
+          () => root.phase === "focus" && root.currentEntryIsValid());
         return;
       }
       root.fallbackIfValid();
       root.finish();
     }
     onStartFailed: generation => {
-      if (root.phase === "lookup") {
+      if (root.phase === "lookup" && generation === root.lookupExecutionGeneration) {
         root.fallbackIfValid();
         root.finish();
       }
@@ -121,16 +134,16 @@ Item {
     id: focusCommand
 
     onCompleted: (generation, exitCode, exitStatus, stdoutText, stderrText) => {
-      if (root.phase !== "focus")
+      if (root.phase !== "focus" || generation !== root.focusExecutionGeneration)
         return;
       if (exitCode === 0 && root.currentEntryIsValid())
-        root.focusSucceeded(root.activeUid);
+        root.focusSucceeded(root.activeUid, root.activeGeneration);
       else
         root.fallbackIfValid();
       root.finish();
     }
     onStartFailed: generation => {
-      if (root.phase === "focus") {
+      if (root.phase === "focus" && generation === root.focusExecutionGeneration) {
         root.fallbackIfValid();
         root.finish();
       }

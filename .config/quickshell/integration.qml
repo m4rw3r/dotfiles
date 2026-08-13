@@ -22,7 +22,7 @@ ShellRoot {
     {
       source: Quickshell.shellPath("tests/integration/case_tracked_command.qml"),
       properties: { subjectComponent: trackedCommandSubject },
-      testCount: 4
+      testCount: 6
     },
     {
       source: Quickshell.shellPath("tests/integration/case_volume_overlay.qml"),
@@ -45,7 +45,7 @@ ShellRoot {
         subjectComponent: niriOverviewControllerSubject,
         socketHarness: niriSocketHarness
       },
-      testCount: 8
+      testCount: 9
     },
     {
       source: Quickshell.shellPath("tests/integration/case_control_center_presentation.qml"),
@@ -55,11 +55,16 @@ ShellRoot {
     {
       source: Quickshell.shellPath("tests/integration/case_notification_activation_controller.qml"),
       properties: { subjectComponent: notificationActivationControllerSubject },
-      testCount: 2
+      testCount: 3
+    },
+    {
+      source: Quickshell.shellPath("tests/integration/case_notification_repository.qml"),
+      properties: { subjectComponent: notificationRepositorySubject },
+      testCount: 8
     },
     { source: Quickshell.shellPath("tests/integration/case_theme_enums.qml"), properties: {}, testCount: 5 }
   ]
-  readonly property int expectedTestCount: 33
+  readonly property int expectedTestCount: 45
   property int completedCaseCount: 0
   property int observedPassCount: 0
   property int observedFailCount: 0
@@ -226,11 +231,19 @@ ShellRoot {
   }
 
   Component {
+    id: notificationRepositorySubject
+
+    NotificationsFeature.NotificationRepository {
+      notificationServerEnabled: false
+    }
+  }
+
+  Component {
     id: notificationActivationControllerSubject
 
     NotificationsFeature.NotificationActivationController {
-      store: NotificationsFeature.NotificationStore {
-        source: NotificationsFeature.NotificationLiveSource {}
+      repository: NotificationsFeature.NotificationRepository {
+        notificationServerEnabled: false
       }
     }
   }

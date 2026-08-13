@@ -58,11 +58,4 @@ TestCase {
         compare(NotificationPolicy.primaryActionText([], 20), "");
     }
 
-    function test_actionInvocationRetention() {
-        verify(NotificationPolicy.actionInvocationShouldForget({ resident: false }, true));
-        verify(NotificationPolicy.actionInvocationShouldForget({}, true));
-        verify(!NotificationPolicy.actionInvocationShouldForget({ resident: true }, true));
-        verify(!NotificationPolicy.actionInvocationShouldForget({ resident: false }, false));
-        verify(!NotificationPolicy.actionInvocationShouldForget(null, true));
-    }
 }

@@ -13,7 +13,7 @@ This index is the authoritative status summary for Quickshell ExecPlans. Detaile
 
 ## Current state
 
-EP-011, EP-010, EP-009, and EP-008 are code complete in the source tree; live-session and manual acceptance remain environment-limited. EP-001 through EP-007 have all been implemented. Earlier open work is limited to acceptance evidence that requires the real user session, a natural service start, or unavailable hardware.
+EP-012 has implemented unified notification lifecycle ownership. EP-011, EP-010, EP-009, and EP-008 are code complete in the source tree; live-session and manual acceptance remain environment-limited. EP-001 through EP-007 have all been implemented. Earlier open work is limited to acceptance evidence that requires the real user session, a natural service start, or unavailable hardware.
 
 Completed plans are historical instructions, not a queue. Do not execute them again; create a new ExecPlan for new work.
 
@@ -27,6 +27,7 @@ Implementation timestamps are UTC and identify the recorded final implementation
 
 | Implementation timestamp | ExecPlan | Status | Current result |
 | --- | --- | --- | --- |
+| 2026-08-13T11:47:23Z | [EP-012: Unify notification lifecycle state in one repository](ep-012-unify-notification-repository.md) | Implemented | One generation-safe repository owns native notification sessions, coherent immutable records, actions, retention, toasts, and deadlines; stale deferred work is rejected at exception-safe command side-effect boundaries. |
 | 2026-08-11T01:34:37Z | [EP-011: Stabilize notification history updates without rebuilding visible rows](ep-011-stabilize-notification-history-model.md) | Code complete | Notification groups reconcile through a tested stable keyed model; unchanged loaders and branches survive revisions, while direct visual scroll and expansion acceptance remains. |
 | 2026-07-29T19:01:16Z | [EP-010: Show the focused window identity during Niri Overview](ep-010-overview-window-osd.md) | Code complete | The integrated Niri event stream drives a tested persistent Overview card with failure-safe backoff and suppresses the transient focus OSD; direct visual navigation, close-window, pointer, live compositor reconnect, and multi-output acceptance remains. |
 | 2026-07-29T12:42:59Z | [EP-009: Show a window icon and title when focus changes](ep-009-window-focus-osd.md) | Code complete | Focus changes drive a tested per-output icon-and-title OSD; direct visual, input, fullscreen, overlay-blocking, and multi-output acceptance remains. |

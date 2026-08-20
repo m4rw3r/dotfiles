@@ -62,9 +62,14 @@ ShellRoot {
       properties: { subjectComponent: notificationRepositorySubject },
       testCount: 8
     },
+    {
+      source: Quickshell.shellPath("tests/integration/case_notification_history_popover.qml"),
+      properties: {},
+      testCount: 1
+    },
     { source: Quickshell.shellPath("tests/integration/case_theme_enums.qml"), properties: {}, testCount: 5 }
   ]
-  readonly property int expectedTestCount: 45
+  readonly property int expectedTestCount: 46
   property int completedCaseCount: 0
   property int observedPassCount: 0
   property int observedFailCount: 0

@@ -263,6 +263,7 @@ Components.ControlCenterPopover {
     readonly property bool actionsExpanded: !!(entry && popover.controller.isActionExpanded(entry.uid))
     readonly property real detailInset: showSourceBadge ? Theme.controlSm + Theme.gapSm : 0
 
+    objectName: entry ? `notification-history-entry-${entry.uid}` : ""
     width: parent ? parent.width : implicitWidth
     implicitHeight: cardFrame.implicitHeight
     color: "transparent"
@@ -271,6 +272,7 @@ Components.ControlCenterPopover {
     NotificationRowFrame {
       id: cardFrame
 
+      objectName: card.objectName ? `${card.objectName}-frame` : ""
       width: parent.width
       critical: card.critical
       clickable: card.rowClickable
@@ -623,12 +625,11 @@ Components.ControlCenterPopover {
         spacing: 0
 
         Repeater {
-          model: groupSection.expanded && groupSection.group ? groupSection.group.entries : []
+          model: groupSection.expanded && groupSection.group ? groupSection.group.entries.length : 0
 
           delegate: NotificationInboxCard {
             required property int index
-            required property var modelData
-            entry: modelData
+            entry: groupSection.group ? groupSection.group.entries[index] : null
             showSourceBadge: false
             dividerVisible: groupSection.group ? index < groupSection.group.entries.length - 1 : false
           }

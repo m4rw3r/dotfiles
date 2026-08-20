@@ -7,6 +7,7 @@ import "policies/NotificationPresentationPolicy.js" as PresentationPolicy
 Item {
   id: root
 
+  property bool notificationServerEnabled: true
   readonly property var entries: repository.entries
   readonly property var groupedEntries: PresentationPolicy.buildGroups(entries, NotificationUrgency.Critical)
   readonly property var toastUids: repository.toastUids
@@ -138,6 +139,7 @@ Item {
 
   NotificationRepository {
     id: repository
+    notificationServerEnabled: root.notificationServerEnabled
     onSoundRequested: sound.play()
   }
 

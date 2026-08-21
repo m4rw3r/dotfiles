@@ -1,5 +1,9 @@
 /1Password/
+/agents-common/skills/.system/
 /alacritty/current-theme.toml
+/codex-awardit/.agents-common
+/codex/.agents-common
+/claude/.agents-common
 /composer/auth.json
 /discord/
 /ibus/bus/
@@ -7,6 +11,8 @@
 /kitty/kitty.conf.bak
 /nvim/colors
 /nvim/plugin
+/opencode/.agents-common
+/pi/.agents-common
 /quickshell/icons
 /tmux/plugins
 /zsh/plugins

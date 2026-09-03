@@ -47,12 +47,12 @@ fi
 
 if [[ $TERM = "alacritty" ]]; then
   alias theme='alacritty_theme'
-  alias light='alacritty_theme tomorrow'
-  alias dark='alacritty_theme tomorrow-night'
+  alias light='alacritty_theme catppuccin-latte'
+  alias dark='alacritty_theme catppuccin-mocha'
 else
   alias theme='kitty_theme'
-  alias light='kitty_theme base16-tomorrow'
-  alias dark='kitty_theme base16-tomorrow-night'
+  alias light='kitty_theme catppuccin-latte'
+  alias dark='kitty_theme catppuccin-mocha'
 fi
 
 # Kitty kittens

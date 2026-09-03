@@ -16,12 +16,11 @@ autoload $ZDOTDIR/functions/*
 
 # Smart URLs, we have to init this before F-Sy-H since otherwise zle will
 # override the highlighting, F-Sy-H will automatically call this if defined:
-autoload -Uz url-quote-magic
+autoload -Uz url-quote-magic bracketed-paste-magic
 zle -N self-insert url-quote-magic
+zle -N bracketed-paste bracketed-paste-magic
 
 pkg init
-[[ -z "$INSIDE_EMACS" ]] && pkg colored-man-pages -f omz
-pkg safe-paste -f omz
 pkg jeffreytse/zsh-vi-mode
 pkg zsh-users/zsh-completions
 pkg z-shell/F-Sy-H

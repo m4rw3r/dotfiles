@@ -16,7 +16,8 @@ _apply_alacritty_theme() {
 
   echo "general.import = [\"themes/$1.toml\"]" > "$ALACRITTY_THEME_SELECTOR_FILE"
   alacritty msg config --window-id -1 --reset
-  return 0
+  nvim_theme "$1"
+  return $?
 }
 
 while [[ "$#" -gt 0 ]]; do

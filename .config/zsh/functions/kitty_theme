@@ -16,7 +16,8 @@ _apply_kitty_theme() {
 
   echo "include themes/$1.conf" > $KITTY_THEME_SELECTOR_FILE
   kitty +runpy 'from kitty.utils import *; reload_conf_in_all_kitties()'
-  return 0
+  nvim_theme "$1"
+  return $?
 }
 
 while [[ "$#" -gt 0 ]]; do

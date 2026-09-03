@@ -1,0 +1,25 @@
+#!/usr/bin/env zsh
+
+local theme
+
+case "$1" in
+  tomorrow)
+    theme="base16-tomorrow"
+    ;;
+  tomorrow-night)
+    theme="base16-tomorrow-night"
+    ;;
+  base16-tomorrow|base16-tomorrow-night|catppuccin-latte|catppuccin-frappe|catppuccin-macchiato|catppuccin-mocha)
+    theme="$1"
+    ;;
+  *)
+    echo "No Neovim theme mapped for $1"
+    return 1
+    ;;
+esac
+
+local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/nvim"
+mkdir -p "$state_dir" || return $?
+print -r -- "$theme" > "$state_dir/theme" || return $?
+
+pkill -USR1 -u "$UID" -x nvim 2>/dev/null || true

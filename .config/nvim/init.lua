@@ -9,6 +9,32 @@ local backupdir = XDG_DATA_HOME .. "/nvim/backup//"
 local swapdir = XDG_DATA_HOME .. "/nvim/swap//"
 local undodir = XDG_DATA_HOME .. "/nvim/swap/"
 local viewdir = XDG_DATA_HOME .. "/nvim/view//"
+local theme_file = vim.fn.stdpath("state") .. "/theme"
+local default_theme = "catppuccin-mocha"
+local themes = {
+  ["base16-tomorrow"] = true,
+  ["base16-tomorrow-night"] = true,
+  ["catppuccin-latte"] = true,
+  ["catppuccin-frappe"] = true,
+  ["catppuccin-macchiato"] = true,
+  ["catppuccin-mocha"] = true,
+}
+
+local function read_theme()
+  local file = io.open(theme_file, "r")
+  if not file then
+    return default_theme
+  end
+
+  local theme = file:read("*l")
+  file:close()
+
+  return themes[theme] and theme or default_theme
+end
+
+local function apply_theme()
+  vim.cmd.colorscheme(read_theme())
+end
 
 -- Skip some unused built-in plugins
 vim.g.loaded_zipPlugin = true
@@ -167,7 +193,7 @@ paqPlus.init(function(use)
     config = function()
       require("catppuccin")
 
-      vim.cmd("colorscheme catppuccin-mocha")
+      apply_theme()
     end
   })
 
@@ -211,6 +237,12 @@ paqPlus.init(function(use)
     -- config = function() require("which-key").setup() end,
   })
 end)
+
+vim.api.nvim_create_autocmd("Signal", {
+  group = vim.api.nvim_create_augroup("Theme", { clear = true }),
+  pattern = "SIGUSR1",
+  callback = apply_theme,
+})
 
 -- Files
 vim.opt.fileencoding = "utf-8"
@@ -343,4 +375,3 @@ vim.keymap.set("", "<C-h>", kitty.navigate("h", "left"), { silent = false, norem
 vim.keymap.set("", "<C-j>", kitty.navigate("j", "bottom"), { silent = false, noremap = true })
 vim.keymap.set("", "<C-k>", kitty.navigate("k", "top"), { silent = false, noremap = true })
 vim.keymap.set("", "<C-l>", kitty.navigate("l", "right"), { silent = false, noremap = true })
-

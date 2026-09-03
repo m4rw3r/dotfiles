@@ -158,8 +158,8 @@ unsetopt check_jobs
 
 # turn on corrections
 setopt correct
-# Disable some shell keyboard shortcuts
-stty -ixon > /dev/null 2>/dev/null
+# Keep Ctrl-S and Ctrl-Q from controlling the terminal or child processes.
+[[ -t 0 ]] && stty -ixon 2>/dev/null
 
 # completion
 # options

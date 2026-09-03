@@ -65,9 +65,9 @@ if test -n "$KITTY_INSTALLATION_DIR"; then
 fi
 
 # Colorize stuff
-if ls --color >/dev/null 2>&1; then # GNU `ls`
+if command ls --color=auto -d . >/dev/null 2>&1; then
 	colorflag="--color=auto"
-else # OS X `ls`
+else
 	colorflag="-G"
 fi
 if [[ "$INSIDE_EMACS" ]]; then

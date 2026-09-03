@@ -1,11 +1,6 @@
 {
   "config": {
     "sort-packages": true,
-    "preferred-install": {
-      "awardit/*": "source",
-      "crossroads/*": "source",
-      "m4rw3r/*": "source"
-    },
     "process-timeout": 0
   }
 }

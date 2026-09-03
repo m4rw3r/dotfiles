@@ -206,6 +206,7 @@ paqPlus.init(function(use)
       require('render-markdown').setup({
         file_types = { "markdown", "codecompanion" },
         render_modes = true,
+        latex = { enabled = false },
         overrides = {
           buftype = {
             -- Make sure we trim the space around code-blocks in hover

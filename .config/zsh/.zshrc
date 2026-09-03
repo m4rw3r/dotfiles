@@ -4,8 +4,6 @@ emulate zsh
 # Lots of this is copied from yramagicman:
 # https://gitlab.com/yramagicman/stow-dotfiles/-/blob/master/config/zsh/zshrc
 
-source "$HOME/.config/env.sh"
-
 fpath=(
     "$ZDOTDIR/functions"
     "$ZDOTDIR/completions"

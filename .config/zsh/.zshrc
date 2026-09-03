@@ -39,8 +39,9 @@ fi
 # Load the prompt system and completion system and initilize them
 autoload -Uz compinit promptinit
 
-# Ensure cache-dir exists
+# Ensure cache-dir and state-dir exists
 [ ! -d "$XDG_CACHE_HOME/zsh" ] && mkdir -p "$XDG_CACHE_HOME/zsh"
+[ ! -d "$XDG_STATE_HOME/zsh" ] && mkdir -p "$XDG_STATE_HOME/zsh"
 
 # Load and initialize the completion system ignoring insecure directories with a
 # cache time of 20 hours, so it should almost always regenerate the first time a
@@ -159,8 +160,8 @@ zstyle ':completion:*:*:docker-*:*' option-stacking yes
 
 zmodload zsh/complist
 
-# history
-HISTFILE="$XDG_CACHE_HOME/zsh/history"
+# History
+typeset -g +x HISTFILE="$XDG_STATE_HOME/zsh/history"
 HISTSIZE=10000000
 SAVEHIST=10000000
 setopt appendhistory notify

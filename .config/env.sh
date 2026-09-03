@@ -21,7 +21,6 @@ export NPM_CONFIG_USERCONFIG="$XDG_CONFIG_HOME/npm/config"
 export NPM_CONFIG_CACHE="$XDG_CACHE_HOME/npm"
 export NPM_CONFIG_PREFIX="$HOME/.local"
 
-export HISTFILE="$XDG_STATE_HOME/bash_history"
 export K9SCONFIG="$XDG_CONFIG_HOME/k9s"
 export KDEHOME="$XDG_CONFIG_HOME/kde"
 export MYSQL_HISTFILE="$XDG_STATE_HOME/mysql_history"
@@ -55,4 +54,3 @@ export PI_AGENT_DIR="$XDG_CONFIG_HOME/pi"
 
 # Local env
 [ -r "$HOME/.config/env.local.sh" ] && . "$HOME/.config/env.local.sh"
-

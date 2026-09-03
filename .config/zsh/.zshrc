@@ -53,13 +53,29 @@ autoload -Uz add-zsh-hook compinit promptinit
 # Load and initialize the completion system ignoring insecure directories with a
 # cache time of 20 hours, so it should almost always regenerate the first time a
 # shell is opened each day.
-_comp_files=($XDG_CACHE_HOME/zsh/zcompdump(Nmh-20))
+_zcompdump="$XDG_CACHE_HOME/zsh/zcompdump"
+_comp_files=($_zcompdump(Nmh-20))
 if (( $#_comp_files )); then
-	compinit -i -C -d "$XDG_CACHE_HOME/zsh/zcompdump"
+	compinit -i -C -d "$_zcompdump"
 else
-	compinit -i -d "$XDG_CACHE_HOME/zsh/zcompdump"
+	compinit -i -d "$_zcompdump"
 fi
-unset _comp_files
+
+if [[ -s "$_zcompdump" &&
+	( ! -s "${_zcompdump}.zwc" || "$_zcompdump" -nt "${_zcompdump}.zwc" ) ]]; then
+	{
+		_zcompdump_tmp="${_zcompdump}.$$.zwc"
+		_zcompdump_source=$(<"$_zcompdump")
+		if zcompile "$_zcompdump_tmp" "$_zcompdump" &&
+			[[ $(<"$_zcompdump") == "$_zcompdump_source" ]]; then
+			command mv -f -- "$_zcompdump_tmp" "${_zcompdump}.zwc"
+		else
+			command rm -f -- "$_zcompdump_tmp"
+		fi
+		unset _zcompdump_source _zcompdump_tmp
+	} &!
+fi
+unset _comp_files _zcompdump
 promptinit
 setopt prompt_subst
 

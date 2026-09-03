@@ -393,9 +393,9 @@ binds {
     Mod+Space { spawn "qs" "ipc" "call" "ui" "toggleControlCenter"; }
     Mod+D { spawn "qs" "ipc" "call" "launcher" "toggle"; }
     Mod+Shift+G { spawn "qs" "-n" "-d" "-p" "/home/m4rw3r/.config/quickshell/gallery.qml"; }
-    Mod+T hotkey-overlay-title="Open a Terminal: Alacritty" { spawn "alacritty"; }
-    Mod+Return hotkey-overlay-title="Open a Terminal: Alacritty" { spawn "alacritty"; }
-    Mod+Shift+T hotkey-overlay-title="Open a Terminal: Kitty" { spawn "kitty"; }
+    Mod+T hotkey-overlay-title="Open a Terminal: Kitty" { spawn "kitty" "-1"; }
+    Mod+Return hotkey-overlay-title="Open a Terminal: Kitty" { spawn "kitty" "-1"; }
+    Mod+Shift+T hotkey-overlay-title="Open a Terminal: Alacritty" { spawn "alacritty"; }
 
     // Turned off since we manage this via systemd-logind
     // XF86PowerOff { }

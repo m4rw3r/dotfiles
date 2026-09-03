@@ -1,0 +1,209 @@
+emulate -L zsh
+setopt extended_glob
+
+local action=${1:-}
+if [[ $action != sync && $action != update ]]; then
+	print -u2 -- 'usage: zsh-plugins-{sync,update}'
+	return 2
+fi
+shift
+
+if (( $# )); then
+	print -u2 -- 'plugin commands do not accept arguments'
+	return 2
+fi
+
+local config_dir="${ZDOTDIR:-${XDG_CONFIG_HOME:-$HOME/.config}/zsh}"
+local lock_file="$config_dir/plugins.lock"
+local lock_path=.config/zsh/plugins.lock
+local plugins_root="$config_dir/plugins"
+local plugins_root_abs=${plugins_root:A}
+local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/zsh"
+local completion_dump="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"
+local -a dotgit=(git -C "$HOME" --git-dir=.cfg --work-tree=.)
+local -a plugin_names
+local -A plugin_paths plugin_urls plugin_branches plugin_revisions
+local manifest_entries entry key name plugin_path absolute_plugin_path
+local url branch revision
+
+if [[ ! -r $lock_file ]]; then
+	print -u2 -- "Plugin lock file not found: $lock_file"
+	return 1
+fi
+
+if ! manifest_entries=$(git config --file "$lock_file" \
+		--get-regexp '^plugin\..*\.path$'); then
+	print -u2 -- "No plugins found in $lock_file"
+	return 1
+fi
+
+for entry in "${(@f)manifest_entries}"; do
+	key=${entry%% *}
+	plugin_path=${entry#* }
+	name=${${key#plugin.}%.path}
+
+	url=$(git config --file "$lock_file" --get "plugin.$name.url") || return
+	branch=$(git config --file "$lock_file" --get "plugin.$name.branch") || return
+	revision=$(git config --file "$lock_file" --get "plugin.$name.revision") || return
+
+	absolute_plugin_path="$HOME/$plugin_path"
+	if [[ $plugin_path != .config/zsh/plugins/* ||
+		${absolute_plugin_path:A} != "$plugins_root_abs"/* ]]; then
+		print -u2 -- "Invalid plugin path for $name: $plugin_path"
+		return 1
+	fi
+
+	if [[ $revision != [[:xdigit:]]## ]] ||
+		(( ${#revision} != 40 && ${#revision} != 64 )); then
+		print -u2 -- "Invalid locked revision for $name: $revision"
+		return 1
+	fi
+
+	plugin_names+=("$name")
+	plugin_paths[$name]=$plugin_path
+	plugin_urls[$name]=$url
+	plugin_branches[$name]=$branch
+	plugin_revisions[$name]=$revision
+done
+
+if (( ${#plugin_names} == 0 )); then
+	print -u2 -- "No plugins found in $lock_file"
+	return 1
+fi
+
+local plugin_dir current_url current_revision inside_work_tree worktree_status
+
+if [[ $action == sync ]]; then
+	for name in "${plugin_names[@]}"; do
+		plugin_path=${plugin_paths[$name]}
+		url=${plugin_urls[$name]}
+		branch=${plugin_branches[$name]}
+		revision=${plugin_revisions[$name]}
+		plugin_dir="$HOME/$plugin_path"
+
+		inside_work_tree=$(git -C "$plugin_dir" rev-parse \
+			--is-inside-work-tree 2>/dev/null)
+		if [[ $inside_work_tree == true ]]; then
+			if ! worktree_status=$(git -C "$plugin_dir" status \
+					--porcelain --untracked-files=all); then
+				print -u2 -- "Unable to inspect plugin: $plugin_path"
+				return 1
+			fi
+			if [[ -n $worktree_status ]]; then
+				print -u2 -- "Refusing to synchronize: $plugin_path has local changes"
+				return 1
+			fi
+
+			current_url=$(git -C "$plugin_dir" remote get-url origin) || return
+			if [[ $current_url != $url ]]; then
+				print -u2 -- "Unexpected origin for $name: $current_url"
+				return 1
+			fi
+		else
+			mkdir -p -- "${plugin_dir:h}" || return
+			git clone "$url" "$plugin_dir" || return
+		fi
+
+		if ! git -C "$plugin_dir" cat-file -e "${revision}^{commit}" 2>/dev/null; then
+			git -C "$plugin_dir" fetch --quiet origin "$branch" || return
+		fi
+		if ! git -C "$plugin_dir" cat-file -e "${revision}^{commit}" 2>/dev/null; then
+			git -C "$plugin_dir" fetch --quiet origin "$revision" || return
+		fi
+		git -C "$plugin_dir" cat-file -e "${revision}^{commit}" 2>/dev/null || {
+			print -u2 -- "Locked revision is unavailable for $name: $revision"
+			return 1
+		}
+
+		git -C "$plugin_dir" checkout --quiet --detach \
+			--no-overwrite-ignore "$revision" || return
+
+		print -- "$name: ${revision[1,12]}"
+	done
+
+	command rm -f -- "$completion_dump" "$completion_dump.zwc" || return
+	print -- 'Zsh plugins match the locked revisions.'
+	return
+fi
+
+local -A next_revisions
+local next_revision old_revision
+local -i changed=0
+
+# Validate every checkout before fetching or changing any lock entry.
+for name in "${plugin_names[@]}"; do
+	plugin_path=${plugin_paths[$name]}
+	url=${plugin_urls[$name]}
+	revision=${plugin_revisions[$name]}
+	plugin_dir="$HOME/$plugin_path"
+
+	inside_work_tree=$(git -C "$plugin_dir" rev-parse \
+		--is-inside-work-tree 2>/dev/null)
+	if [[ $inside_work_tree != true ]]; then
+		print -u2 -- "Plugin is not installed: $plugin_path; run zsh-plugins-sync"
+		return 1
+	fi
+	if ! worktree_status=$(git -C "$plugin_dir" status \
+			--porcelain --untracked-files=all); then
+		print -u2 -- "Unable to inspect plugin: $plugin_path"
+		return 1
+	fi
+	if [[ -n $worktree_status ]]; then
+		print -u2 -- "Refusing to update: $plugin_path has local changes"
+		return 1
+	fi
+
+	current_url=$(git -C "$plugin_dir" remote get-url origin) || return
+	if [[ $current_url != $url ]]; then
+		print -u2 -- "Unexpected origin for $name: $current_url"
+		return 1
+	fi
+
+	current_revision=$(git -C "$plugin_dir" rev-parse HEAD) || return
+	if [[ $current_revision != $revision ]]; then
+		print -u2 -- "$name does not match plugins.lock; run zsh-plugins-sync"
+		return 1
+	fi
+done
+
+for name in "${plugin_names[@]}"; do
+	plugin_path=${plugin_paths[$name]}
+	branch=${plugin_branches[$name]}
+	plugin_dir="$HOME/$plugin_path"
+
+	git -C "$plugin_dir" fetch --quiet origin "$branch" || return
+	next_revisions[$name]=$(git -C "$plugin_dir" rev-parse 'FETCH_HEAD^{commit}') || return
+done
+
+for name in "${plugin_names[@]}"; do
+	plugin_path=${plugin_paths[$name]}
+	old_revision=${plugin_revisions[$name]}
+	next_revision=${next_revisions[$name]}
+	plugin_dir="$HOME/$plugin_path"
+
+	[[ $next_revision == $old_revision ]] && continue
+
+	git -C "$plugin_dir" checkout --quiet --detach \
+		--no-overwrite-ignore "$next_revision" || return
+	if ! git config --file "$lock_file" "plugin.$name.revision" "$next_revision"; then
+		git -C "$plugin_dir" checkout --quiet --detach \
+			--no-overwrite-ignore "$old_revision"
+		return 1
+	fi
+	print -- "$name: ${old_revision[1,12]} -> ${next_revision[1,12]}"
+	(( ++changed ))
+done
+
+if (( changed )); then
+	command rm -f -- "$completion_dump" "$completion_dump.zwc" || return
+fi
+
+mkdir -p -- "$state_dir" || return
+touch "$state_dir/plugins-last-check" || return
+
+if (( changed == 0 )); then
+	print -- 'Zsh plugins are already up to date.'
+else
+	"${dotgit[@]}" --no-pager diff -- "$lock_path" || return
+	print -- 'Review and commit plugins.lock when ready.'
+fi

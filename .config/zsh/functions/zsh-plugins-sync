@@ -1,0 +1,3 @@
+emulate -L zsh
+autoload -Uz _zsh_plugins
+_zsh_plugins sync "$@"

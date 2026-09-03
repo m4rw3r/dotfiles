@@ -6,13 +6,14 @@ emulate zsh
 
 source "$HOME/.config/env.sh"
 
-fpath=("$ZDOTDIR/pkg" $fpath)
-fpath=("$ZDOTDIR/functions" $fpath)
-fpath=("$ZDOTDIR/completions" $fpath)
-fpath=("$ZDOTDIR/prompts" $fpath)
-autoload $ZDOTDIR/pkg/*
-autoload $ZDOTDIR/functions/*
-#autoload $ZDOTDIR/prompts/*
+fpath=(
+    "$ZDOTDIR/functions"
+    "$ZDOTDIR/completions"
+    $fpath
+    "$ZDOTDIR/plugins/zsh-completions/src"
+)
+
+autoload -Uz "$ZDOTDIR"/functions/*(N:t)
 
 # Smart URLs, we have to init this before F-Sy-H since otherwise zle will
 # override the highlighting, F-Sy-H will automatically call this if defined:
@@ -20,13 +21,21 @@ autoload -Uz url-quote-magic bracketed-paste-magic
 zle -N self-insert url-quote-magic
 zle -N bracketed-paste bracketed-paste-magic
 
-pkg init
-pkg jeffreytse/zsh-vi-mode
-pkg zsh-users/zsh-completions
-pkg z-shell/F-Sy-H
-pkg amyreese/zsh-titles --alt titles
-pkg load
-pkg update
+_zsh_plugins_missing=0
+if [[ ! -r "$ZDOTDIR/plugins/zsh-vi-mode/zsh-vi-mode.plugin.zsh" ||
+	! -r "$ZDOTDIR/plugins/F-Sy-H/F-Sy-H.plugin.zsh" ||
+	! -d "$ZDOTDIR/plugins/zsh-completions/src" ||
+	! -r "$ZDOTDIR/plugins/zsh-titles/titles.plugin.zsh" ]]; then
+	_zsh_plugins_missing=1
+else
+	source "$ZDOTDIR/plugins/zsh-vi-mode/zsh-vi-mode.plugin.zsh"
+	source "$ZDOTDIR/plugins/F-Sy-H/F-Sy-H.plugin.zsh"
+
+	if [[ -z ${KITTY_INSTALLATION_DIR:-} ]]; then
+		source "$ZDOTDIR/plugins/zsh-titles/titles.plugin.zsh"
+	fi
+fi
+
 source "$ZDOTDIR/aliases/aliases.zsh"
 if type "dircolors" > /dev/null; then
 	eval $(dircolors)
@@ -46,7 +55,7 @@ autoload -Uz compinit promptinit
 # Load and initialize the completion system ignoring insecure directories with a
 # cache time of 20 hours, so it should almost always regenerate the first time a
 # shell is opened each day.
-_comp_files=($XDG_CACHE_HOME/zsh/zcompdump(Nm-20))
+_comp_files=($XDG_CACHE_HOME/zsh/zcompdump(Nmh-20))
 if (( $#_comp_files )); then
 	compinit -i -C -d "$XDG_CACHE_HOME/zsh/zcompdump"
 else
@@ -244,5 +253,15 @@ if [[ -z ${KITTY_PID:-} ]]; then
 	add-zsh-hook precmd _set_niri_window_env_once
 fi
 
-eval "$(starship init zsh)"
+_plugin_check_stamp="${XDG_STATE_HOME:-$HOME/.local/state}/zsh/plugins-last-check"
+_stale_plugin_check=("$_plugin_check_stamp"(N.mh+719))
 
+if (( _zsh_plugins_missing )); then
+	print -P '%F{yellow}Zsh plugins are not installed.%f Run %Bzsh-plugins-sync%b.'
+elif [[ ! -e "$_plugin_check_stamp" || ${#_stale_plugin_check} -ne 0 ]]; then
+	print -P '%F{yellow}Zsh plugins have not been checked in 30 days.%f Run %Bzsh-plugins-update%b.'
+fi
+
+unset _zsh_plugins_missing _plugin_check_stamp _stale_plugin_check
+
+eval "$(starship init zsh)"

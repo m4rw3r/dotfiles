@@ -1,0 +1,23 @@
+[plugin "zsh-vi-mode"]
+	path = .config/zsh/plugins/zsh-vi-mode
+	url = git@github.com:jeffreytse/zsh-vi-mode
+	branch = master
+	revision = 91cafe4a09b6670cb8e761aa413e5f7b9e00816f
+
+[plugin "zsh-completions"]
+	path = .config/zsh/plugins/zsh-completions
+	url = git@github.com:zsh-users/zsh-completions
+	branch = master
+	revision = 8cd3bd78e8b1f17271cfdd8269074e5557d8d7b8
+
+[plugin "F-Sy-H"]
+	path = .config/zsh/plugins/F-Sy-H
+	url = git@github.com:z-shell/F-Sy-H
+	branch = main
+	revision = 9a279bb574a4de3b37cc9b9e33712f88ef52079d
+
+[plugin "zsh-titles"]
+	path = .config/zsh/plugins/zsh-titles
+	url = git@github.com:amyreese/zsh-titles
+	branch = master
+	revision = 116324bb384cc10b66eea5875782051e492e27e1

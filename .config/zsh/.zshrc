@@ -35,11 +35,6 @@ else
 fi
 
 source "$ZDOTDIR/aliases/aliases.zsh"
-if type "dircolors" > /dev/null; then
-	eval $(dircolors)
-elif type "gdircolors" > /dev/null; then
-	eval $(gdircolors)
-fi
 
 # Set zsh options for general runtime.
 #
@@ -47,8 +42,44 @@ fi
 autoload -Uz add-zsh-hook compinit promptinit
 
 # Ensure cache-dir and state-dir exists
-[ ! -d "$XDG_CACHE_HOME/zsh" ] && mkdir -p "$XDG_CACHE_HOME/zsh"
+[ ! -d "$ZSH_CACHE_DIR" ] && mkdir -p "$ZSH_CACHE_DIR"
 [ ! -d "$XDG_STATE_HOME/zsh" ] && mkdir -p "$XDG_STATE_HOME/zsh"
+
+_cache_command_output() {
+	emulate -L zsh
+	local cache_name=$1 executable=$2
+	shift 2
+	local -A executable_stat
+	zmodload zsh/stat || return 1
+	zstat -H executable_stat -- "$executable" || return 1
+	local fingerprint="${executable_stat[device]}-${executable_stat[inode]}-${executable_stat[size]}-${executable_stat[mtime]}"
+	local executable_key=${executable//\%/%25}
+	executable_key=${executable_key//\//%2F}
+	local cache_file="$ZSH_CACHE_DIR/${cache_name}-${ZSH_VERSION}-${executable_key}-${fingerprint}.zsh"
+	local cache_tmp="${cache_file}.$$"
+	local cache_header="# executable: $executable"
+	local cached_header
+	typeset -g _cached_command_output=$cache_file
+
+	[[ -r $cache_file ]] && IFS= read -r cached_header < "$cache_file"
+	if [[ ! -s $cache_file || $cached_header != $cache_header ]]; then
+		print -r -- "$cache_header" >| "$cache_tmp"
+		if "$executable" "$@" >> "$cache_tmp"; then
+			command mv -f -- "$cache_tmp" "$cache_file"
+		else
+			command rm -f -- "$cache_tmp"
+			return 1
+		fi
+	fi
+}
+
+if (( ${+commands[dircolors]} )); then
+	_cache_command_output dircolors "${commands[dircolors]}" &&
+		source "$_cached_command_output"
+elif (( ${+commands[gdircolors]} )); then
+	_cache_command_output dircolors "${commands[gdircolors]}" &&
+		source "$_cached_command_output"
+fi
 
 # Load and initialize the completion system ignoring insecure directories with a
 # cache time of 20 hours, so it should almost always regenerate the first time a
@@ -285,5 +316,15 @@ fi
 
 unset _zsh_plugins_missing _plugin_check_stamp _stale_plugin_check
 
-eval "$(starship init zsh)"
-eval "$(direnv hook zsh)"
+if (( ${+commands[starship]} )); then
+	_cache_command_output starship-init "${commands[starship]}" init zsh &&
+		source "$_cached_command_output"
+fi
+
+if (( ${+commands[direnv]} )); then
+	_cache_command_output direnv-hook "${commands[direnv]}" hook zsh &&
+		source "$_cached_command_output"
+fi
+
+unset _cached_command_output
+unfunction _cache_command_output

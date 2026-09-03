@@ -9,7 +9,8 @@ local M = {
 function M.install_all()
   local treesitter = require("nvim-treesitter")
 
-  treesitter.install(languages.syntax)
+  -- treesitter.update(languages.syntax, { summary = true })
+  treesitter.install(languages.syntax, { force = true, summary = true })
 end
 
 vim.api.nvim_create_user_command(

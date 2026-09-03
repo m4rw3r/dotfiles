@@ -115,7 +115,8 @@ paqPlus.init(function(use)
   use({ "HiPhish/rainbow-delimiters.nvim" })
   -- Show colors like #f0f
   use({
-    "norcalli/nvim-colorizer.lua",
+    "catgoose/nvim-colorizer.lua",
+    -- Deprecated: "norcalli/nvim-colorizer.lua",
     config = function()
       local colorizer = require("colorizer")
 

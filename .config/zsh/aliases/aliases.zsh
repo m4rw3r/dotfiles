@@ -35,6 +35,10 @@ alias wget=wget --hsts-file="$XDG_CACHE_HOME/wget-hsts"
 alias clear="printf '\\033[2J\\033[3J\\033[1;1H'"
 # Prune docker
 alias docker-prune="docker system prune -af && docker volume prune -af && docker buildx prune -af"
+# Better manpage highlighting
+if command -v bat &>/dev/null; then
+  alias man='man -P "bat -p"'
+fi
 
 # Use NeoVIM
 if command -v nvim &>/dev/null; then

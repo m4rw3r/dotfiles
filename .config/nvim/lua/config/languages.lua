@@ -28,6 +28,7 @@ local M = {
   syntax = {
     "bash",
     "c",
+    "css",
     "dockerfile",
     "dot",
     "glsl",
@@ -47,8 +48,10 @@ local M = {
     "query",
     "ruby",
     "rust",
+    "scss",
     "sql",
     "toml",
+    "tsx",
     "typescript",
     "vim",
     "yaml",

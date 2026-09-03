@@ -38,8 +38,8 @@ source "$ZDOTDIR/aliases/aliases.zsh"
 
 # Set zsh options for general runtime.
 #
-# Load the prompt system and completion system and initilize them
-autoload -Uz add-zsh-hook compinit promptinit
+# Load and initialize the completion system.
+autoload -Uz add-zsh-hook compinit
 
 # Ensure cache-dir and state-dir exists
 [ ! -d "$ZSH_CACHE_DIR" ] && mkdir -p "$ZSH_CACHE_DIR"
@@ -107,7 +107,6 @@ if [[ -s "$_zcompdump" &&
 	} &!
 fi
 unset _comp_files _zcompdump
-promptinit
 setopt prompt_subst
 
 # Manually load Kitty terminal integration if available
@@ -117,9 +116,6 @@ if test -n "$KITTY_INSTALLATION_DIR"; then
 	kitty-integration
 	unfunction kitty-integration
 fi
-
-# load colors
-autoload -U colors && colors
 
 # Use case-insensitve globbing.
 unsetopt case_glob

@@ -44,7 +44,7 @@ fi
 # Set zsh options for general runtime.
 #
 # Load the prompt system and completion system and initilize them
-autoload -Uz compinit promptinit
+autoload -Uz add-zsh-hook compinit promptinit
 
 # Ensure cache-dir and state-dir exists
 [ ! -d "$XDG_CACHE_HOME/zsh" ] && mkdir -p "$XDG_CACHE_HOME/zsh"
@@ -238,17 +238,24 @@ fi
 }
 
 _set_niri_window_env_once() {
-  set_niri_window_env
+	[[ -o interactive ]] || return 0
 
-  if [[ -n ${NIRI_WINDOW_ID:-} ]]; then
-    add-zsh-hook -d precmd _set_niri_window_env_once
-  fi
+	if set_niri_window_env || (( ++_niri_window_env_attempts >= 3 )); then
+		add-zsh-hook -d preexec _set_niri_window_env_once
+		unset _niri_window_env_attempts
+	fi
+	return 0
 }
 
 # Not applicable if we are running Kitty as a single instance, and kitty has
 # OSC and kitten to notify with the correct default action to request focus
-if [[ -z ${KITTY_PID:-} ]]; then
-	add-zsh-hook precmd _set_niri_window_env_once
+if [[ -o interactive && -n ${NIRI_SOCKET:-} && -z ${KITTY_PID:-} ]]; then
+	if [[ -z ${NIRI_WINDOW_ID:-} ||
+		${ZSH_NIRI_TTY:-} != ${TTY:-} ]]; then
+		unset NIRI_WINDOW_ID NIRI_APP_ID ZSH_NIRI_TTY
+		typeset -gi _niri_window_env_attempts=0
+		add-zsh-hook preexec _set_niri_window_env_once
+	fi
 fi
 
 _plugin_check_stamp="${XDG_STATE_HOME:-$HOME/.local/state}/zsh/plugins-last-check"

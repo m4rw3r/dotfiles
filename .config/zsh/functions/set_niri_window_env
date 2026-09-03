@@ -3,19 +3,22 @@
 emulate -L zsh
 setopt pipefail
 
-[[ -n ${NIRI_SOCKET:-} ]] || return 0
-command -v niri >/dev/null 2>&1 || return 0
-command -v jq >/dev/null 2>&1 || return 0
-command -v ps >/dev/null 2>&1 || return 0
+[[ -o interactive ]] || return 0
+[[ -n ${NIRI_SOCKET:-} ]] || return 1
+command -v niri >/dev/null 2>&1 || return 1
+command -v jq >/dev/null 2>&1 || return 1
 
 local pid=${1:-$$}
 local ppid
+local process_stat
 local -a pids
 
 while [[ -n $pid && $pid == <-> && $pid -gt 1 ]]; do
   pids+=("$pid")
-  ppid=$(ps -o ppid= -p "$pid" 2>/dev/null) || break
-  ppid=${ppid//[[:space:]]/}
+  [[ -r /proc/$pid/stat ]] || break
+  process_stat=$(</proc/$pid/stat) || break
+  process_stat=${process_stat##*) }
+  ppid=${${process_stat#* }%% *}
 
   [[ -n $ppid && $ppid != "$pid" ]] || break
 
@@ -27,17 +30,20 @@ local meta
 meta=$(
   niri msg -j windows |
     jq -r --argjson pids "[${(j:,:)pids}]" '
-      .[]
-      | select(.pid as $pid | $pids | index($pid))
-      | [.id, (.app_id // "")]
-      | @tsv
-    ' |
-    command head -n 1
-) || return 0
+      first(
+        .[]
+        | select(.pid as $pid | $pids | index($pid))
+        | [.id, (.app_id // "")]
+        | @tsv
+      )
+    '
+) || return 1
 
-# echo "$meta"
+[[ $meta == *$'\t'* ]] || return 1
+local window_id=${meta%%$'\t'*}
+local app_id=${meta#*$'\t'}
+[[ $window_id == <-> ]] || return 1
 
-[[ -n $meta ]] || return 0
-
-export NIRI_WINDOW_ID="${meta%%$'\t'*}"
-export NIRI_APP_ID="${meta#*$'\t'}"
+export NIRI_WINDOW_ID=$window_id
+export NIRI_APP_ID=$app_id
+export ZSH_NIRI_TTY=${TTY:-}

@@ -61,6 +61,7 @@ if test -n "$KITTY_INSTALLATION_DIR"; then
 	# Kitty terminfo does not work well on older linux-servers for some reason, fallback to xterm-256color
 	alias s="TERM=xterm-256color kitty +kitten ssh"
 	alias kdiff="kitty +kitten diff"
+	alias wl-copy="kitty +kitten clipboard"
 fi
 
 # Colorize stuff

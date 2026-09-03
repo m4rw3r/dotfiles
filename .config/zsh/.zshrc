@@ -265,3 +265,4 @@ fi
 unset _zsh_plugins_missing _plugin_check_stamp _stale_plugin_check
 
 eval "$(starship init zsh)"
+eval "$(direnv hook zsh)"

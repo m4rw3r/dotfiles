@@ -27,6 +27,7 @@
       "curl *": "allow",
       "cut *": "allow",
       "date *": "allow",
+      "du *": "allow",
       "echo *": "allow",
       "exit *": "allow",
       "file *": "allow",
@@ -97,6 +98,7 @@
       "qmllint *": "allow",
       "qmltestrunner *": "allow",
       "QT_QPA_PLATFORM=offscreen qmltestrunner *": "allow",
+      "readlink *": "allow",
       "rg *": "allow",
       "rustc *": "allow",
       "rustfmt *": "allow",
@@ -134,7 +136,20 @@
       "~/.cargo/registry/*": "allow",
       "/var/cache/cargo/*": "allow",
     },
+    /*
+    "task": {
+      // We don't want the model to try to call explore, somehow the following
+      // does not work and we instead have to allow-list what we want to keep:
+      // "explore": "deny",
+      // "scout": "deny",
+      "*": "deny",
+      "general": "allow",
+    },
+    */
+    "lsp": "deny",
   },
+  // Local AGENTS.md
+  "instructions": ["AGENTS.local.md"],
   "theme": "system",
   "lsp": false,
   // Explicitly enable compaction

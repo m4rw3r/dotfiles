@@ -225,7 +225,10 @@ ZVM_INSERT_MODE_CURSOR=$ZVM_CURSOR_BLINKING_UNDERLINE
 
 if [ -f "/usr/share/fzf/key-bindings.zsh" ]; then
 	source "/usr/share/fzf/key-bindings.zsh"
+	# Prevent the vi-mode from overwriting Ctrl+R for history search in insert mode
+	zvm_after_init_commands+=("bindkey -M viins '^R' fzf-history-widget")
 fi
+
 if [ -f "/usr/share/fzf/completion.zsh" ]; then
 	source /usr/share/fzf/completion.zsh
 fi

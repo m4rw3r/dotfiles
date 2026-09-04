@@ -137,8 +137,6 @@ setopt brace_ccl
 setopt combining_chars
 # Allow 'Henry''s Garage' instead of 'Henry'\''s Garage'.
 setopt rc_quotes
-# Don't print a warning message if a mail file has been accessed.
-unsetopt mail_warning
 
 #
 # Jobs
@@ -147,8 +145,6 @@ unsetopt mail_warning
 setopt long_list_jobs
 # Attempt to resume existing job before creating a new process.
 setopt auto_resume
-# Report status of background jobs immediately.
-setopt notify
 # Don't run all background jobs at a lower priority.
 unsetopt bg_nice
 # Don't kill jobs on shell exit.
@@ -169,16 +165,6 @@ setopt complete_in_word
 setopt always_to_end
 # Perform path search even on command names with slashes.
 setopt path_dirs
-# Show completion menu on a successive tab press.
-setopt auto_menu
-# Automatically list choices on ambiguous completion.
-setopt auto_list
-# If completed parameter is a directory, add a trailing slash.
-setopt auto_param_slash
-# Do not set complete_aliases since that will prevent us from getting automatic completions of our aliases
-#setopt complete_aliases
-# Do not autoselect the first completion entry.
-unsetopt menu_complete
 # Disable start/stop characters in shell editor.
 unsetopt flow_control
 
@@ -214,14 +200,9 @@ zmodload zsh/complist
 typeset -g +x HISTFILE="$XDG_STATE_HOME/zsh/history"
 HISTSIZE=10000000
 SAVEHIST=10000000
-setopt appendhistory notify
 unsetopt beep nomatch
-# Treat the '!' character specially during expansion.
-setopt bang_hist
 # Write to the history file immediately, not when the shell exits.
 setopt inc_append_history
-# Do not share history between all sessions.
-unsetopt share_history
 # Expire a duplicate event first when trimming history.
 setopt hist_expire_dups_first
 # Do not record an event that was just recorded again.

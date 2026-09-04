@@ -12,9 +12,9 @@
 
 [plugin "F-Sy-H"]
 	path = .config/zsh/plugins/F-Sy-H
-	url = git@github.com:z-shell/F-Sy-H
-	branch = main
-	revision = 9a279bb574a4de3b37cc9b9e33712f88ef52079d
+	url = ssh://git@git.m4rw3r.dev:2222/m4rw3r/F-Sy-H.git
+	branch = feature-startup-performance
+	revision = f1a51c2201f5e3a1df1b7fe7c8099f12deda313d
 
 [plugin "zsh-titles"]
 	path = .config/zsh/plugins/zsh-titles

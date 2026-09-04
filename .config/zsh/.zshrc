@@ -252,14 +252,17 @@ fi
 #
 # NOTE: Make sure to remove the `--cd ~` from the WSL startup command in the
 #       Windows Terminal Settings
-[[ -n "$WT_SESSION" ]] && {
-	chpwd() {
+if [[ -n ${WT_SESSION:-} ]]; then
+	_windows_terminal_report_cwd() {
 		local win
 		win="$(wslpath -w "$PWD" | tr -d '\n')"
 		[[ "$win" != *'\' ]] && win="$win\\"
 		printf '\e]9;9;"%s"\e\\' "$win"
 	}
-}
+
+	add-zsh-hook chpwd _windows_terminal_report_cwd
+	_windows_terminal_report_cwd
+fi
 
 _set_niri_window_env_once() {
 	[[ -o interactive ]] || return 0
@@ -268,6 +271,7 @@ _set_niri_window_env_once() {
 		add-zsh-hook -d preexec _set_niri_window_env_once
 		unset _niri_window_env_attempts
 	fi
+
 	return 0
 }
 

@@ -34,6 +34,7 @@
       "find *": "allow",
       "git add *": "allow",
       "git apply *": "allow",
+      "col *": "allow",
       "comm *": "allow",
       "git blame *": "allow",
       // We're being conservative with git-branch here to avoid deleting things

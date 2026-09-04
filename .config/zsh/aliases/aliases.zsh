@@ -92,13 +92,3 @@ alias curl="curl -L --compressed"
 alias whois="whois -h whois-servers.net"
 alias ip="ip --color=auto"
 
-# System management aliases
-if  [[ -z $SSH_CLIENT ]] ; then
-	alias poweroff="systemctl poweroff"
-	alias reboot="systemctl reboot"
-	alias hibernate="systemctl suspend"
-else
-	alias poweroff="sudo systemctl poweroff"
-	alias reboot="sudo systemctl reboot"
-	alias hibernate="sudo systemctl suspend"
-fi

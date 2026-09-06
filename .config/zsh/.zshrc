@@ -13,6 +13,35 @@ fpath=(
 
 autoload -Uz "$ZDOTDIR"/functions/*(N:t)
 
+bindkey -v
+KEYTIMEOUT=3 # 30 ms, shared by Escape and other ambiguous key sequences.
+
+autoload -Uz select-bracketed add-zle-hook-widget
+zle -N select-bracketed
+for _vi_keymap in viopp visual; do
+	for _vi_object in {a,i}${(s..)^:-'()[]{}<>bB'}; do
+		bindkey -M "$_vi_keymap" "$_vi_object" select-bracketed
+	done
+done
+unset _vi_keymap _vi_object
+
+_zsh_vi_cursor() {
+	case $KEYMAP in
+		vicmd|visual) print -n -- $'\e[2 q' ;;
+		*) print -n -- $'\e[3 q' ;;
+	esac
+	return 0
+}
+
+_zsh_reset_cursor() {
+	print -n -- $'\e[0 q'
+	return 0
+}
+
+add-zle-hook-widget line-init _zsh_vi_cursor
+add-zle-hook-widget keymap-select _zsh_vi_cursor
+add-zle-hook-widget line-finish _zsh_reset_cursor
+
 # Smart URLs, we have to init this before F-Sy-H since otherwise zle will
 # override the highlighting, F-Sy-H will automatically call this if defined:
 autoload -Uz url-quote-magic bracketed-paste-magic
@@ -20,13 +49,11 @@ zle -N self-insert url-quote-magic
 zle -N bracketed-paste bracketed-paste-magic
 
 _zsh_plugins_missing=0
-if [[ ! -r "$ZDOTDIR/plugins/zsh-vi-mode/zsh-vi-mode.plugin.zsh" ||
-	! -r "$ZDOTDIR/plugins/F-Sy-H/F-Sy-H.plugin.zsh" ||
+if [[ ! -r "$ZDOTDIR/plugins/F-Sy-H/F-Sy-H.plugin.zsh" ||
 	! -d "$ZDOTDIR/plugins/zsh-completions/src" ||
 	! -r "$ZDOTDIR/plugins/zsh-titles/titles.plugin.zsh" ]]; then
 	_zsh_plugins_missing=1
 else
-	source "$ZDOTDIR/plugins/zsh-vi-mode/zsh-vi-mode.plugin.zsh"
 	source "$ZDOTDIR/plugins/F-Sy-H/F-Sy-H.plugin.zsh"
 
 	if [[ -z ${KITTY_INSTALLATION_DIR:-} ]]; then
@@ -111,7 +138,7 @@ setopt prompt_subst
 
 # Manually load Kitty terminal integration if available
 if test -n "$KITTY_INSTALLATION_DIR"; then
-	export KITTY_SHELL_INTEGRATION="enabled"
+	export KITTY_SHELL_INTEGRATION="enabled no-cursor"
 	autoload -Uz -- "$KITTY_INSTALLATION_DIR"/shell-integration/zsh/kitty-integration
 	kitty-integration
 	unfunction kitty-integration
@@ -221,12 +248,9 @@ setopt hist_verify
 setopt extended_history
 
 ZLE_REMOVE_SUFFIX_CHARS=""
-ZVM_INSERT_MODE_CURSOR=$ZVM_CURSOR_BLINKING_UNDERLINE
 
 if [ -f "/usr/share/fzf/key-bindings.zsh" ]; then
 	source "/usr/share/fzf/key-bindings.zsh"
-	# Prevent the vi-mode from overwriting Ctrl+R for history search in insert mode
-	zvm_after_init_commands+=("bindkey -M viins '^R' fzf-history-widget")
 fi
 
 if [ -f "/usr/share/fzf/completion.zsh" ]; then

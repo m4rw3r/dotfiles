@@ -1,9 +1,3 @@
-[plugin "zsh-vi-mode"]
-	path = .config/zsh/plugins/zsh-vi-mode
-	url = git@github.com:jeffreytse/zsh-vi-mode
-	branch = master
-	revision = 91cafe4a09b6670cb8e761aa413e5f7b9e00816f
-
 [plugin "zsh-completions"]
 	path = .config/zsh/plugins/zsh-completions
 	url = git@github.com:zsh-users/zsh-completions

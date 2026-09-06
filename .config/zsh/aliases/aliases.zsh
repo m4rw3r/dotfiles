@@ -30,7 +30,7 @@ alias kcachegrind='docker run --rm -e DISPLAY -v /tmp/.X11-unix:/tmp/.X11-unix -
 # Dive, analyzes Docker Images
 alias dive="docker run -ti --rm  -v /var/run/docker.sock:/var/run/docker.sock docker.io/wagoodman/dive"
 # Wget does not have any configuration variable for default file location
-alias wget=wget --hsts-file="$XDG_CACHE_HOME/wget-hsts"
+alias wget='wget --hsts-file="$XDG_CACHE_HOME/wget-hsts"'
 # Clear with clearing scrollback as well in multiple terminals (Kitty, iTerm2, Apple Terminal)
 alias clear="printf '\\033[2J\\033[3J\\033[1;1H'"
 # Prune docker

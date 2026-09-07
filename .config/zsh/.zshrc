@@ -41,6 +41,9 @@ _zsh_reset_cursor() {
 add-zle-hook-widget line-init _zsh_vi_cursor
 add-zle-hook-widget keymap-select _zsh_vi_cursor
 add-zle-hook-widget line-finish _zsh_reset_cursor
+# Keep unrestricted insert-mode backspace
+bindkey -M viins '^?' backward-delete-char
+bindkey -M viins '^H' backward-delete-char
 
 # Smart URLs, we have to init this before F-Sy-H since otherwise zle will
 # override the highlighting, F-Sy-H will automatically call this if defined:

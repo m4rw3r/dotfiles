@@ -2,7 +2,7 @@
 	path = .config/zsh/plugins/zsh-completions
 	url = git@github.com:zsh-users/zsh-completions
 	branch = master
-	revision = 8cd3bd78e8b1f17271cfdd8269074e5557d8d7b8
+	revision = 989b23277ab33e8d5e82df6aed936e846db9d8b8
 
 [plugin "F-Sy-H"]
 	path = .config/zsh/plugins/F-Sy-H

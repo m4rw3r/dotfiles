@@ -481,14 +481,15 @@ local function loadPackage(spec, force)
     lazyRegisterKeys(spec)
     lazyRegisterCommands(spec)
     lazyRegisterAutocmds(spec)
-  elseif spec.config then
-    log.debug(spec.name .. " configuring...")
-
-    spec.loaded = true
-    spec.config()
+  else
+    if spec.config then
+      log.debug(spec.name .. " configuring...")
+      spec.config()
+    end
 
     registerKeys(spec)
     registerCmds(spec)
+    spec.loaded = true
 
     log.debug(spec.name .. " finished")
   end
@@ -569,8 +570,6 @@ function M.init(fn)
   paq(packages)
 
   log.debug("Done registering paq packages")
-
-  vim.schedule(M.load)
 end
 
 --- Load and configure all registered plugins

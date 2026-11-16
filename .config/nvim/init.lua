@@ -209,12 +209,18 @@ vim.diagnostic.config({
     -- We have no solid border in diagnostics
     border = { " ", " ", " ", " ", " ", " ", " ", " " },
     format = function(diagnostic)
-      return string.format(
-        "%s (%s) [%s]",
-        diagnostic.message,
-        diagnostic.source,
-        diagnostic.code or diagnostic.user_data.lsp.code
-      )
+      local message, source, code =
+        diagnostic.message, diagnostic.source, diagnostic.code
+
+      if source then
+        message = string.format("%s (%s)", message, source)
+      end
+
+      if code ~= nil then
+        message = string.format("%s [%s]", message, code)
+      end
+
+      return message
     end,
   },
 })

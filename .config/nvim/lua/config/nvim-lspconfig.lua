@@ -1,69 +1,59 @@
----@param prefix string|nil
----@return vim.lsp.Client[]
-local get_active_clients = function(prefix)
-  return vim
-    .iter(vim.lsp.get_clients())
-    :filter(function(client)
-      return prefix == nil or client.name:sub(1, #prefix) == prefix
-    end)
-    :totable()
-end
+---@type table<string, true>
+local registered_configs = {}
 
 ---@param prefix string|nil
 ---@return string[]
 local get_active_client_names = function(prefix)
-  local t = vim.tbl_map(function(client)
-    return client.name
-  end, get_active_clients(prefix))
+  local names = vim
+    .iter(vim.lsp.get_clients())
+    :map(function(client)
+      return client.name
+    end)
+    :filter(function(name)
+      return prefix == nil or name:sub(1, #prefix) == prefix
+    end)
+    :unique()
+    :totable()
 
-  table.sort(t)
+  table.sort(names)
 
-  return t
+  return names
 end
 
---- Returns a list of LSP-clients which have their configuration enabled
---- @param prefix string|nil
---- @return string[]
+---@param prefix string|nil
+---@return string[]
 local get_configured_client_names = function(prefix)
-  local c = {};
+  local names = {}
 
-  for name, _ in pairs(vim.lsp._enabled_configs) do
-    if (prefix == nil or name:sub(1, #prefix) == prefix) then
-      table.insert(c, name)
+  for name in pairs(registered_configs) do
+    if prefix == nil or name:sub(1, #prefix) == prefix then
+      table.insert(names, name)
     end
   end
 
-  table.sort(c)
+  table.sort(names)
 
-  return c
+  return names
 end
 
 local function trigger_filetype_lsp_autocmds()
   vim.cmd.doautoall("nvim.lsp.enable FileType")
 end
 
---- Stops the given list, or all, clients, returning the stopped client instances
---- @param names string[]
---- @return vim.lsp.Client[]
-local function stop_clients(names)
-  names = next(names) and names or get_active_client_names()
+---@param names string[]
+---@return string[]
+local function get_valid_config_names(names)
+  local valid_names = {}
 
-  local clients = {}
-
-  -- Just disabling them does not seem to stop the clients, we have to manually get the clients and call stop
-  for _, name in ipairs(names) do
-    if vim.lsp.config[name] == nil then
+  for name in vim.iter(names):unique() do
+    if name:find("*", 1, true) or vim.lsp.config[name] == nil then
       vim.notify(("Invalid server name '%s'"):format(name))
     else
-      for _, client in ipairs(vim.lsp.get_clients({ name = name })) do
-        table.insert(clients, client)
-
-        client:stop()
-      end
+      table.insert(valid_names, name)
     end
   end
 
-  return clients
+  return valid_names
 end
 
 ---@type PaqPlusPlugin
@@ -80,53 +70,45 @@ local M = {
     {
       "LspStart",
       function(info)
-        if next(info.fargs) then
-          for _, name in ipairs(info.fargs) do
-            vim.lsp.enable(name, true)
-          end
-        else
-          trigger_filetype_lsp_autocmds()
+        local names = get_valid_config_names(next(info.fargs) and info.fargs or get_configured_client_names())
+
+        if next(names) then
+          vim.lsp.enable(names, true)
         end
       end,
       {
-        desc = "Starts the given client(s), or starts all applicable clients if none are supplied",
+        desc = "Enable the given servers, or all configured servers if none are supplied",
         nargs = "*",
         complete = get_configured_client_names,
       },
     },
     {
-      -- Override the default to provide the default operation on all clients
       "LspRestart",
       function(info)
-        local names = next(info.fargs) and info.fargs or get_active_client_names()
-        local clients = stop_clients(names)
+        local names = get_valid_config_names(next(info.fargs) and info.fargs or get_active_client_names())
 
-        -- Wait for them to stop
-        local timer = assert(vim.uv.new_timer())
-        timer:start(500, 0, function()
-          for _, client in ipairs(clients) do
-            -- Schedule-wrap is required for vim-api in libuv-scope
-            vim.schedule_wrap(function(x)
-              -- Start the client with the old configuration
-              vim.lsp.start(x)
-            end)(client.config)
-          end
-        end)
+        if next(names) then
+          vim.lsp.enable(names, false)
+          vim.lsp.enable(names, true)
+        end
       end,
       {
-        desc = "Restart the given client(s), if none are supplied all active will be restarted",
+        desc = "Restart the given servers, or all active servers if none are supplied",
         nargs = "*",
         complete = get_active_client_names,
       },
     },
     {
-      -- Do the same for LspStop
       "LspStop",
       function(info)
-        stop_clients(next(info.fargs) and info.fargs or get_active_client_names())
+        local names = get_valid_config_names(next(info.fargs) and info.fargs or get_active_client_names())
+
+        if next(names) then
+          vim.lsp.enable(names, false)
+        end
       end,
       {
-        desc = "Disable and stop the given client(s), if none are supplied all active clients will be stopped",
+        desc = "Disable and stop the given servers, or all active servers if none are supplied",
         nargs = "*",
         complete = get_active_client_names,
       },
@@ -148,6 +130,7 @@ function M.config()
   local function configLsp(name, cfg)
     -- This is new but does not properly configure or enable the LSPs without enabling
     vim.lsp.config(name, cfg)
+    registered_configs[name] = true
     vim.lsp.enable(name)
 
     -- Deprecated, but works as of 0.12-dev
@@ -177,22 +160,24 @@ function M.config()
   -- Create link
   --   ln -s ~/.local/share/lua-language-server/bin/lua-language-server ~/.local/bin/lua-language-server
   configLsp("lua_ls", {
-    Lua = {
-      diagnostics = {
-        enable = true,
-        globals = { "vim" },
-      },
-      filetypes = { "lua" },
-      runtime = {
-        path = vim.split(package.path, ";"),
-        version = "LuaJIT",
-      },
-      telemetry = {
-        enable = false,
-      },
-      workspace = {
-        library = vim.api.nvim_get_runtime_file("", true),
-        checkThirdParty = false,
+    filetypes = { "lua" },
+    settings = {
+      Lua = {
+        diagnostics = {
+          enable = true,
+          globals = { "vim" },
+        },
+        runtime = {
+          path = vim.split(package.path, ";"),
+          version = "LuaJIT",
+        },
+        telemetry = {
+          enable = false,
+        },
+        workspace = {
+          library = vim.api.nvim_get_runtime_file("", true),
+          checkThirdParty = false,
+        },
       },
     },
   })

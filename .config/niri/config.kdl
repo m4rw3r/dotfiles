@@ -411,10 +411,12 @@ binds {
     // Mod+Shift+XF86Assistant {
     //
     // Niri does not yet support mapping different actions on down/up events
-    Mod+Shift+XF86TouchpadOff repeat=false { spawn-sh "hyprvoice toggle"; }
+    // Mod+Shift+XF86TouchpadOff repeat=false { spawn-sh "hyprvoice toggle"; }
+    Mod+Shift+XF86TouchpadOff repeat=false { spawn "/home/m4rw3r/.local/opt/handy/bin/handy" "--toggle-transcription"; }
     // ROG Armoury Key
     // Make sure z13ctl is not grabbing it, use --no-button to avoid
-    XF86Launch3 repeat=false { spawn-sh "hyprvoice toggle"; }
+    // XF86Launch3 repeat=false { spawn-sh "hyprvoice toggle"; }
+    XF86Launch3 repeat=false { spawn "/home/m4rw3r/.local/opt/handy/bin/handy" "--toggle-transcription"; }
 
     // Keys consist of modifiers separated by + signs, followed by an XKB key name
     // in the end. To find an XKB name for a particular key, you may use a program

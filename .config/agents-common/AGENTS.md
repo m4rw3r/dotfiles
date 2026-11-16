@@ -27,6 +27,7 @@
 
 - Remove boilerplate, duplication, and redundant abstractions.
 - Prefer descriptive names and self-documenting code. Do not add comments that merely restate the code.
+- Use whitespace to reflect logical structure, group related statements into paragraphs to separate distinct concerns.
 - Design reusable components where reuse is concrete. Avoid speculative abstraction.
 - Encode invariants in types, constructors, schemas, and APIs.
 - Optimize performance without obscuring intent.

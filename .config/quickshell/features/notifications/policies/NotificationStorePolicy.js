@@ -19,6 +19,11 @@ function updateByUid(entries, uid, updater) {
     return { entries: source, updated: false };
 }
 
+function durableImageSource(source) {
+    const value = String(source || "");
+    return value.startsWith("file:") ? value : "";
+}
+
 function closeEntry(entry) {
     if (!entry || typeof entry !== "object" || Array.isArray(entry))
         throw new TypeError("closeEntry requires a plain notification record");
@@ -28,6 +33,7 @@ function closeEntry(entry) {
 
     return Object.assign({}, entry, {
         live: false,
+        image: durableImageSource(entry.image),
         actions: [],
         toastExpiresAt: 0,
         notificationExpiresAt: 0,

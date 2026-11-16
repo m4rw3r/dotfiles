@@ -129,4 +129,11 @@ TestCase {
     compare(closed.notificationExpiresAt, 0);
     compare(closed.toastPausedRemainingMs, 0);
   }
+
+  function test_closedEntriesDropHandleBackedImages() {
+    compare(StorePolicy.closeEntry(entry(1, { image: "image://qsimage/83/1" })).image, "");
+    compare(StorePolicy.closeEntry(entry(2, { image: "file:///tmp/cover.png" })).image, "file:///tmp/cover.png");
+    compare(StorePolicy.closeEntry(entry(3, { appIcon: "firefox" })).appIcon, "firefox");
+    compare(StorePolicy.closeEntry(entry(4)).image, "");
+  }
 }

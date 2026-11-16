@@ -25,6 +25,14 @@ local M = {
     xml = { expandtab = true, indent = 2, trim = true },
     yaml = { expandtab = true, indent = 2 },
   },
+  parser_filetypes = {
+    bash = "sh",
+    javascript = "javascriptreact",
+    json = "jsonc",
+    latex = { "tex", "plaintex" },
+    markdown = "codecompanion",
+    tsx = "typescriptreact",
+  },
   syntax = {
     "bash",
     "c",

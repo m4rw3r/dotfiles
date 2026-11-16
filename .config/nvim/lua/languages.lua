@@ -2,6 +2,7 @@ local M = {}
 
 ---@class LanguageConfiguration
 ---@field indents table<string, LanguageConfigurationIndent>
+---@field parser_filetypes table<string, string|string[]>
 ---@field syntax string[]
 
 ---@class LanguageConfigurationIndent

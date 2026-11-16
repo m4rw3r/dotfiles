@@ -11,10 +11,10 @@ Scope {
   property bool ready: false
   readonly property bool enabled: Networking.wifiEnabled
   readonly property bool hardwareEnabled: Networking.wifiHardwareEnabled
-  readonly property bool scanning: !!(currentWifiDevice && currentWifiDevice.scannerEnabled)
+  readonly property bool scanning: scanFeedbackTimer.running && !!(currentWifiDevice && currentWifiDevice.scannerEnabled)
   readonly property bool busy: operationBusy || projection.networkStateChanging
   readonly property bool readyToUnload: !operationBusy && !operationTimer.running
-    && !scanTimer.running && !serviceRefreshScheduled && !projection.refreshScheduled
+    && !serviceRefreshScheduled && !projection.refreshScheduled
   readonly property var networks: projection.networks
   readonly property string connectedSsid: projection.connectedSsid
   readonly property int connectedSignal: projection.connectedSignal
@@ -26,9 +26,12 @@ Scope {
   property string pendingSsid: ""
   property WifiDevice currentWifiDevice: null
   property bool operationBusy: false
+  property bool scanRequested: false
   property bool pendingPasswordSubmitted: false
   property bool serviceRefreshScheduled: false
   readonly property string noAdapterError: "No Wi-Fi adapter found."
+
+  signal passwordRequested(WifiNetwork network)
 
   Component.onCompleted: refresh()
   Component.onDestruction: stopScan()
@@ -171,7 +174,11 @@ Scope {
   function refresh(): void {
     serviceRefreshScheduled = false;
     const device = wifiDevice();
+    if (currentWifiDevice && currentWifiDevice !== device)
+      currentWifiDevice.scannerEnabled = false;
     currentWifiDevice = device;
+    if (device)
+      device.scannerEnabled = scanRequested && enabled && hardwareEnabled;
     projection.device = device;
     projection.refresh();
     ready = true;
@@ -214,17 +221,14 @@ Scope {
       return;
     }
     clearLastError();
-    try {
-      device.scannerEnabled = true;
-      scanTimer.restart();
-      refresh();
-    } catch (error) {
-      setLastError(`Unable to scan Wi-Fi networks: ${error}`, "scan", "");
-    }
+    scanRequested = true;
+    scanFeedbackTimer.restart();
+    refresh();
   }
 
   function stopScan(): void {
-    scanTimer.stop();
+    scanRequested = false;
+    scanFeedbackTimer.stop();
     if (currentWifiDevice)
       currentWifiDevice.scannerEnabled = false;
   }
@@ -235,8 +239,6 @@ Scope {
     clearLastError();
     try {
       Networking.wifiEnabled = nextState;
-      if (!nextState)
-        stopScan();
     } catch (error) {
       operationBusy = false;
       setLastError(`Unable to ${nextState ? "enable" : "disable"} Wi-Fi: ${error}`, "toggle", "");
@@ -259,10 +261,10 @@ Scope {
     }
 
     let connectAction = null;
-    if (network.known || isOpenLikeSecurity(network.security))
-      connectAction = function () { network.connect(); };
-    else if (isPskSecurity(network.security) && submittedPassword !== "")
+    if (isPskSecurity(network.security) && submittedPassword !== "")
       connectAction = function () { network.connectWithPsk(submittedPassword); };
+    else if (network.known || isOpenLikeSecurity(network.security))
+      connectAction = function () { network.connect(); };
     else if (isPskSecurity(network.security)) {
       pendingSsid = "";
       pendingPasswordSubmitted = false;
@@ -318,10 +320,13 @@ Scope {
     }
     operationBusy = false;
     refresh();
-    if (reason === ConnectionFailReason.NoSecrets)
-      setLastError(passwordSubmitted ? `Incorrect or missing password for ${targetName}.` : `Password required for ${targetName}.`, "connect", targetName);
-    else
+    if (reason !== ConnectionFailReason.NoSecrets) {
       setLastError(`${targetName}: ${connectionFailureText(reason)}`, "connect", targetName);
+      return;
+    }
+    setLastError(passwordSubmitted ? `Incorrect or missing password for ${targetName}.` : `Password required for ${targetName}.`, "connect", targetName);
+    if (network && isPskSecurity(network.security))
+      passwordRequested(network);
   }
 
   WifiModelProjection {
@@ -353,13 +358,9 @@ Scope {
   }
 
   Timer {
-    id: scanTimer
+    id: scanFeedbackTimer
     interval: 7000
     repeat: false
-    onTriggered: {
-      root.stopScan();
-      root.refresh();
-    }
   }
 
   Timer {

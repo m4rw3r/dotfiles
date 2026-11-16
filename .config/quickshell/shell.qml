@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.features.battery as BatteryFeature
 import qs.features.controlcenter as ControlCenterFeature
 import qs.features.launcher as LauncherFeature
 import qs.features.notifications as NotificationsFeature
@@ -78,6 +79,10 @@ ShellRoot {
   NotificationsFeature.NotificationCenter { id: notifications }
   TrayFeature.TrayStateController { id: trayState }
   ControlCenterFeature.ControlCenterState { id: controlCenterState }
+
+  BatteryFeature.BatteryWarnings {
+    notificationCenter: notifications
+  }
 
   VolumeFeature.VolumeOverlayController {
     id: volumeOverlayController

@@ -8,6 +8,7 @@ Quickshell desktop shell with launcher, control-center, notification, tray, volu
 - Theme-aware control center with runtime theme switching
 - Hidden-on-demand system tray rail with attention peek and control-center companion modes
 - Notification toasts and grouped history with replacement updates, actions, and bounded content images
+- Event-driven battery warnings through the normal notification toasts
 - Resident volume and session-action controllers with feature-owned surfaces
 - Bottom-center transient focus and persistent Niri Overview OSDs with application icons and titles
 - Standalone gallery for shared UI and gallery-only examples
@@ -18,6 +19,7 @@ Quickshell desktop shell with launcher, control-center, notification, tray, volu
 `shell.qml` is the composition root. User-visible capabilities own their controllers, presentation, policies, services, and concrete Wayland surfaces under `features/`:
 
 - `features/controlcenter/` — transient facade, domain controllers/services, panel, popovers, and two control-center surfaces
+- `features/battery/` — resident UPower observer and discharge-cycle warning policy
 - `features/launcher/` — resident search/paging/output state and demand-loaded launcher presentation
 - `features/notifications/` — unified native lifecycle repository, immutable records, deadlines, activation/sound, history, and toast surface
 - `features/tray/` — resident item registry/state plus standalone and companion presentations
@@ -125,6 +127,14 @@ Closed idle output is `false` and `0`.
 - Transient and critical zero-timeout toasts remain until dismissed or displaced.
 - Replacement generations invalidate stale actions immediately without replaying sound or changing read state.
 - Activation validates Niri window IDs before focus and falls back to the primary action.
+
+## Battery warnings
+
+- UPower's aggregate display device drives warnings without polling or opening the control center.
+- At or below 20%, a normal notification shows for ten seconds. At or below 10%, a critical popup remains until dismissed, displaced, or external power returns.
+- Each level alerts once per discharge cycle. Starting below a threshold or resuming after crossing it also warns; percentage jitter and temporary missing data do not rearm alerts.
+- External power closes live battery warnings and rearms the thresholds. Closed warnings remain in normal notification history.
+- Delivery uses `notify-send` and the existing notification server. Emergency shutdown or hibernation remains UPower's separate system policy.
 
 ## Window-focus OSD behavior
 

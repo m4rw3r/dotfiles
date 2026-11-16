@@ -8,10 +8,6 @@ local treeView = require("nvim-tree.view")
 -- TODO: Add standard actions which do not need to be modified
 local M = {}
 
--- Track the previous window settings when replacing, so we can
--- close the tree view and swap back when opening new splits
-local prevWindow = nil
-
 -- Reimplementation of open file which works when we are replacing
 -- the current buffer
 -- TODO: Maybe a way to split current window, preserving other window-sizes?
@@ -92,9 +88,10 @@ local PRESERVE_WINOPTS = {
 -- nvim-tree with a new buffer
 function M.openReplacingBuffer()
   local cwd = vim.fn.getcwd();
+  local tabpage = vim.api.nvim_get_current_tabpage()
 
   -- Save previous window and options so we can restore when closing
-  prevWindow = {
+  local prevWindow = {
     buffer = vim.api.nvim_get_current_buf(),
     opts = {}
   }
@@ -102,6 +99,8 @@ function M.openReplacingBuffer()
   for _, k in ipairs(PRESERVE_WINOPTS) do
     prevWindow.opts[k] = vim.opt_local[k]:get()
   end
+
+  vim.t[tabpage].nvim_tree_vinegar_previous_window = prevWindow
 
   -- Reinit if the file we are opening from is not in the current directory
   if not treeCore.get_explorer() or cwd ~= treeCore.get_cwd() then
@@ -132,6 +131,7 @@ function M.editInPlace(node)
   -- abandon_current_window does not save the tab state
   util.save_tab_state()
   treeView.abandon_current_window()
+  vim.t.nvim_tree_vinegar_previous_window = nil
 
   vim.cmd("edit " .. vim.fn.fnameescape(filename))
 end
@@ -139,32 +139,36 @@ end
 -- Reimplementation of nvim-tree.view.close restoring the original
 -- buffer and window options
 function M.closeTree(tabpage)
-  local treeWinnr = treeView.get_winnr()
+  tabpage = tabpage or vim.api.nvim_get_current_tabpage()
+  local treeWinnr = treeView.get_winnr(tabpage)
 
-  -- abandon_current_window does not save the tab state
-  util.save_tab_state(tabpage)
-  treeView.abandon_current_window()
-
-  if not prevWindow or not vim.api.nvim_buf_is_loaded(prevWindow.buffer) then
-    vim.cmd("new")
-  else
-    -- Move to window just in case
-    if treeWinnr then
-      vim.api.nvim_set_current_win(treeWinnr)
-    end
-
-    -- Restore window contents
-    vim.api.nvim_set_current_buf(prevWindow.buffer)
-
-    -- Restore window settings
-    for _, k in ipairs(PRESERVE_WINOPTS) do
-      vim.opt_local[k] = prevWindow.opts[k]
-    end
+  if not treeWinnr then
+    return
   end
 
-  prevWindow = nil
+  vim.api.nvim_win_call(treeWinnr, function()
+    local prevWindow = vim.t[tabpage].nvim_tree_vinegar_previous_window
 
-  treeEvents._dispatch_on_tree_close()
+    -- abandon_current_window does not save the tab state
+    util.save_tab_state(tabpage)
+    treeView.abandon_current_window()
+
+    if not prevWindow or not vim.api.nvim_buf_is_loaded(prevWindow.buffer) then
+      vim.cmd("new")
+    else
+      -- Restore window contents
+      vim.api.nvim_set_current_buf(prevWindow.buffer)
+
+      -- Restore window settings
+      for _, k in ipairs(PRESERVE_WINOPTS) do
+        vim.opt_local[k] = prevWindow.opts[k]
+      end
+    end
+
+    vim.t[tabpage].nvim_tree_vinegar_previous_window = nil
+
+    treeEvents._dispatch_on_tree_close()
+  end)
 end
 
 function M.toggle(onOpen)

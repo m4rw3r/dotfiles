@@ -16,6 +16,14 @@ autoload -Uz "$ZDOTDIR"/functions/*(N:t)
 bindkey -v
 KEYTIMEOUT=3 # 30 ms, shared by Escape and other ambiguous key sequences.
 
+autoload -Uz select-quoted
+zle -N select-quoted
+for keymap in viopp visual; do
+	for object in {a,i}{\',\",\`}; do
+		bindkey -M "$keymap" "$object" select-quoted
+	done
+done
+unset keymap object
 autoload -Uz select-bracketed add-zle-hook-widget
 zle -N select-bracketed
 for _vi_keymap in viopp visual; do
@@ -339,3 +347,11 @@ fi
 
 unset _cached_command_output
 unfunction _cache_command_output
+
+# pnpm
+export PNPM_HOME='/home/m4rw3r/.local/share/pnpm'
+case ":$PATH:" in
+  *":$PNPM_HOME/bin:"*) ;;
+  *) export PATH="$PNPM_HOME/bin:$PATH" ;;
+esac
+# pnpm end

@@ -27,6 +27,8 @@ path_prepend "$PNPM_HOME/bin"
 path_prepend "$HOME/.local/share/bob/nvim-bin"
 path_prepend "$HOME/.opencode/bin"
 path_prepend "$BUN_INSTALL/bin"
+path_prepend "$HOME/.config/pi/bin"
+path_prepend "$PI_CODING_AGENT_DIR/bin"
 
 export PATH
 

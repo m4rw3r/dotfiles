@@ -23,7 +23,7 @@ alias genuuid="uuidgen | tr '[:upper:]' '[:lower:]' | tr -d \"\\n\""
 alias mysql='mysql --auto-vertical-output --show-warnings --sigint-ignore --line-numbers'
 alias mysqlp='mysql --auto-vertical-output --show-warnings --sigint-ignore --pager=less --line-numbers --column-type-info'
 alias json_escape='jq -aR'
-alias ccusage='npx ccusage@latest'
+alias ccusage='CODEX_HOME="$HOME/.config/codex,$HOME/.config/codex-awardit" npx ccusage@latest'
 alias ccusage-opencode='bunx @ccusage/opencode@latest'
 # KCachegrind for visualizing profiles
 alias kcachegrind='docker run --rm -e DISPLAY -v /tmp/.X11-unix:/tmp/.X11-unix -v "$HOME:$HOME" -w "$PWD" -e "HOME=$HOME" quetzacoalt/kcachegrind kcachegrind'

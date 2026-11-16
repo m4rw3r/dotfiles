@@ -1,0 +1,41 @@
+{
+  "$schema": "https://opencode.ai/v2/cli.json",
+  "theme": {
+    "name": "system"
+  },
+  "keybinds": {
+    "app.exit": "ctrl+c,<leader>q",
+    "session.half.page.up": "ctrl+alt+u,ctrl+u",
+    "session.half.page.down": "ctrl+alt+d,ctrl+d",
+    "session.first": "ctrl+g,home",
+    "session.last": "ctrl+shift+g,end",
+    "prompt.paste": "ctrl+v,alt+v",
+    "input.line.home": "home",
+    "input.line.end": "end",
+    "input.select.line.home": "shift+home",
+    "input.select.line.end": "shift+end",
+    "input.buffer.home": "pageup",
+    "input.buffer.end": "pagedown",
+    "input.select.buffer.home": "shift+pageup",
+    "input.select.buffer.end": "shift+pagedown",
+    "input.delete.to.line.start": "none",
+    "input.delete": "delete,shift+delete"
+  },
+  "scroll": {
+    "speed": 3,
+    "acceleration": true
+  },
+  "diffs": {
+    "wrap": "word",
+    "view": "unified"
+  },
+  "session": {
+    "sidebar": "hide",
+    "scrollbar": false,
+    "thinking": "show"
+  },
+  "animations": false,
+  "attention": {
+    "notifications": true
+  }
+}

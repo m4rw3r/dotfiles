@@ -16,7 +16,7 @@ Ui.UiSurface {
   property bool placeholder: false
   property bool holdTriggered: false
   property string iconName: ""
-  readonly property bool showSecondaryArea: expanded && !placeholder && !peekButton && !!item && item.hasMenu
+  readonly property bool showSecondaryArea: expanded && !placeholder && !peekButton && !!item
   readonly property int secondaryWidth: showSecondaryArea ? 28 : 0
   readonly property bool useTrayImage: !placeholder && iconName === "" && !!item
 
@@ -48,13 +48,12 @@ Ui.UiSurface {
       primaryTriggered();
       return;
     }
-    if (buttonCode === Qt.RightButton && item.hasMenu) {
+    if (buttonCode === Qt.RightButton) {
       nativeMenu.show(item, showSecondaryArea ? secondarySlot : button);
       return;
     }
     if (item.onlyMenu) {
-      if (item.hasMenu)
-        nativeMenu.show(item, showSecondaryArea ? secondarySlot : button);
+      nativeMenu.show(item, showSecondaryArea ? secondarySlot : button);
       return;
     }
     item.activate();
@@ -65,12 +64,7 @@ Ui.UiSurface {
       secondaryTriggered();
       return;
     }
-    if (item.hasMenu) {
-      nativeMenu.show(item, secondarySlot);
-      return;
-    }
-    if (!item.onlyMenu)
-      item.activate();
+    nativeMenu.show(item, secondarySlot);
   }
 
   Rectangle {
@@ -116,7 +110,7 @@ Ui.UiSurface {
     anchors.centerIn: primarySlot
     width: Theme.iconGlyphMd
     height: Theme.iconGlyphMd
-    name: button.iconName !== "" ? button.iconName : (button.placeholder ? (button.expanded ? "panel-right-open" : "panel-right") : String(button.item.icon || "panel-right"))
+    name: button.iconName !== "" ? button.iconName : (button.placeholder ? (button.expanded ? "panel-right-open" : "panel-right") : "panel-right")
     strokeColor: button.attention ? Theme.textOnAccent : Theme.text
   }
 
@@ -169,14 +163,14 @@ Ui.UiSurface {
       button.holdTriggered = false;
       if (!button.item || button.peekButton)
         return;
-      if (mouse.button === Qt.RightButton && button.item.hasMenu) {
+      if (mouse.button === Qt.RightButton) {
         button.holdTriggered = true;
         button.nativeMenu.show(button.item, button.showSecondaryArea ? secondarySlot : button);
         mouse.accepted = true;
       }
     }
     onPressAndHold: {
-      if (!button.item || button.peekButton || !button.item.hasMenu)
+      if (!button.item || button.peekButton)
         return;
       button.holdTriggered = true;
       button.nativeMenu.show(button.item, button.showSecondaryArea ? secondarySlot : button);
